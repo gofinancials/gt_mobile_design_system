@@ -697,8 +697,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/gt_device_integrity"
-      ref: ba24e36d753a4b33cfc71e13ad21b1030120a762
-      resolved-ref: ba24e36d753a4b33cfc71e13ad21b1030120a762
+      ref: afb26d7cef150edaecc5cac617962d6ac629136b
+      resolved-ref: afb26d7cef150edaecc5cac617962d6ac629136b
       url: "https://github.com/gofinancials/gt_mobile_foundation.git"
     source: git
     version: "0.0.1"
@@ -706,8 +706,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.0.88"
-      resolved-ref: ba24e36d753a4b33cfc71e13ad21b1030120a762
+      ref: "v0.0.90"
+      resolved-ref: afb26d7cef150edaecc5cac617962d6ac629136b
       url: "https://github.com/gofinancials/gt_mobile_foundation.git"
     source: git
     version: "0.0.1"
