@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gt_mobile_foundation/foundation.dart';
 import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 
@@ -14,6 +15,10 @@ class GtTransferField extends GtStatefulWidget {
   final GtInputController amountController;
 
   /// The controller used to read and manipulate the note or description input.
+  ///
+  /// The note is a narration: typing and pasting keep to
+  /// [AppNarrationFormatter]'s characters and
+  /// [AppNarrationFormatter.maxLength] characters.
   final GtInputController noteController;
 
   /// The controller that manages the category of the transfer.
@@ -306,6 +311,7 @@ class _GtTransferFieldState extends State<GtTransferField> {
               leading: GtTextField(
                 controller: widget.noteController,
                 hintText: widget.noteHint,
+                inputFormatters: _noteFormatters,
                 isEnabled: widget.isNoteEnabled ?? widget.isEnabled,
                 decoration: context.inputStyles.plainDecoration(),
                 onChanged: widget.onNoteChanged,
@@ -318,6 +324,18 @@ class _GtTransferFieldState extends State<GtTransferField> {
   }
 }
 
+/// The formatters every transfer note is typed through, as a narration.
+///
+/// [AppNarrationFormatter] drops characters outside the narration rule as they
+/// are typed or pasted, and the length limit stops typing at
+/// [AppNarrationFormatter.maxLength]. Text set on the note controller in code,
+/// such as a restored draft, bypasses them; check it with
+/// [AppValidators.narrationValidator].
+List<TextInputFormatter> get _noteFormatters => [
+  AppNarrationFormatter(),
+  LengthLimitingTextInputFormatter(AppNarrationFormatter.maxLength),
+];
+
 /// A specialized compound input field designed for FX money transfer screens.
 class GtFxTransferField extends GtStatefulWidget {
   /// The controller for the source amount input field.
@@ -327,6 +345,10 @@ class GtFxTransferField extends GtStatefulWidget {
   final GtInputController targetAmountController;
 
   /// The controller for the note input field.
+  ///
+  /// The note is a narration: typing and pasting keep to
+  /// [AppNarrationFormatter]'s characters and
+  /// [AppNarrationFormatter.maxLength] characters.
   final GtInputController noteController;
 
   /// The controller that manages the category of the transfer.
@@ -702,6 +724,7 @@ class _GtFxTransferFieldState extends State<GtFxTransferField> {
               leading: GtTextField(
                 controller: widget.noteController,
                 hintText: widget.noteHint,
+                inputFormatters: _noteFormatters,
                 isEnabled: widget.isNoteEnabled ?? widget.isEnabled,
                 decoration: context.inputStyles.plainDecoration(),
                 onChanged: widget.onNoteChanged,

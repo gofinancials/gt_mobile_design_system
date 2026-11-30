@@ -324,6 +324,67 @@ void main() {
     });
   });
 
+  group('note narration', () {
+    Future<void> pump(WidgetTester tester, Widget field) {
+      return tester.pumpWidget(
+        GtThemeProvider(
+          theme: kPersonalTheme,
+          child: MaterialApp(
+            home: Scaffold(body: SingleChildScrollView(child: field)),
+          ),
+        ),
+      );
+    }
+
+    /// The note's [TextField], found by its hint.
+    Finder note() =>
+        find.ancestor(of: find.text("Note"), matching: find.byType(TextField));
+
+    final fields = <String, Widget Function(GtInputController)>{
+      'GtTransferField': (controller) => GtTransferField(
+        amountController: GtInputController(),
+        noteController: controller,
+        firstParticipant: sender,
+        secondParticipant: recipient,
+        noteHint: "Note",
+      ),
+      'GtFxTransferField': (controller) => GtFxTransferField(
+        sourceAmountController: GtInputController(),
+        targetAmountController: GtInputController(),
+        noteController: controller,
+        firstParticipant: sender,
+        secondParticipant: recipient,
+        noteHint: "Note",
+      ),
+    };
+
+    for (final MapEntry(key: name, value: build) in fields.entries) {
+      testWidgets('$name drops characters outside the narration rule', (
+        tester,
+      ) async {
+        final controller = GtInputController();
+        addTearDown(controller.dispose);
+        await pump(tester, build(controller));
+
+        await tester.enterText(note(), '<script>alert(0)</script> Rent #4');
+
+        expect(controller.text, 'scriptalert(0)/script Rent #4');
+      });
+
+      testWidgets('$name stops the note at the narration limit', (
+        tester,
+      ) async {
+        final controller = GtInputController();
+        addTearDown(controller.dispose);
+        await pump(tester, build(controller));
+
+        await tester.enterText(note(), 'a' * 60);
+
+        expect(controller.text, 'a' * AppNarrationFormatter.maxLength);
+      });
+    }
+  });
+
   group('note enablement', () {
     Future<void> pump(WidgetTester tester, Widget field) {
       return tester.pumpWidget(
