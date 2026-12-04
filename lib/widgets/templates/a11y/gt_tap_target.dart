@@ -37,7 +37,14 @@ import 'package:flutter/rendering.dart';
 /// expanded region as the bounds of [child]'s semantics, merging them into
 /// one node. Wrap a single control, as a [GtTapTarget] around several would
 /// read them as one.
-class GtTapTarget extends SingleChildRenderObjectWidget {
+///
+/// That node sits inside a plain container node with the control's own
+/// bounds. A [Table] files each child node under the cell holding its
+/// top-left corner, and the expanded node starts above and before a cell
+/// smaller than [minSize], so on its own it would be dropped from the tree.
+/// The container starts inside the cell. Having no label or actions, it is
+/// not a stop for screen readers.
+class GtTapTarget extends StatelessWidget {
   /// The platform-recommended minimum interactive dimension.
   static const Size defaultMinSize = Size(44, 44);
 
@@ -47,12 +54,67 @@ class GtTapTarget extends SingleChildRenderObjectWidget {
   /// already is; this only ever grows the responsive area.
   final Size minSize;
 
+  /// The control whose touch-responsive area is expanded.
+  final Widget child;
+
   /// Creates a [GtTapTarget] around [child].
   const GtTapTarget({
-    required Widget super.child,
+    required this.child,
     this.minSize = defaultMinSize,
     super.key,
   });
+
+  @override
+  Widget build(BuildContext context) {
+    return _GtTapTargetContainer(
+      child: _GtTapTargetArea(minSize: minSize, child: child),
+    );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DiagnosticsProperty<Size>('minSize', minSize));
+  }
+}
+
+/// Gives [GtTapTarget] the container node that keeps its expanded node in a
+/// [Table].
+class _GtTapTargetContainer extends SingleChildRenderObjectWidget {
+  /// Creates a [_GtTapTargetContainer] around [child].
+  const _GtTapTargetContainer({required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderTapTargetContainer();
+  }
+}
+
+/// A semantics container with the child's own bounds that leaves hit testing
+/// to the child.
+///
+/// A [Semantics] widget would reject touches outside the painted bounds before
+/// [GtRenderTapTarget] could accept them.
+class _RenderTapTargetContainer extends RenderProxyBox {
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.isSemanticBoundary = true;
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    return child?.hitTest(result, position: position) ?? false;
+  }
+}
+
+/// Places a [GtRenderTapTarget] around [child], for [GtTapTarget].
+class _GtTapTargetArea extends SingleChildRenderObjectWidget {
+  /// The minimum size of the touch-responsive region.
+  final Size minSize;
+
+  /// Creates a [_GtTapTargetArea] around [child].
+  const _GtTapTargetArea({required this.minSize, required Widget super.child});
 
   @override
   RenderObject createRenderObject(BuildContext context) {
@@ -65,12 +127,6 @@ class GtTapTarget extends SingleChildRenderObjectWidget {
     covariant GtRenderTapTarget renderObject,
   ) {
     renderObject.minSize = minSize;
-  }
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties.add(DiagnosticsProperty<Size>('minSize', minSize));
   }
 }
 

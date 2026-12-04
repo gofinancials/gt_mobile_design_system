@@ -298,7 +298,7 @@ void main() {
       });
     });
 
-    testWidgets('the app bar back button meets both platform minimums', (
+    testWidgets('the app bar buttons are reachable and meet the 44 minimum', (
       tester,
     ) async {
       await withSemantics(tester, () async {
@@ -312,15 +312,99 @@ void main() {
         navigator.currentState!.push(
           MaterialPageRoute<void>(
             builder: (_) => const Scaffold(
-              appBar: GtAppBar(title: 'DOCUMENTS'),
+              appBar: GtAppBar(title: 'DOCUMENTS', trailing: GtCancelButton()),
               body: SizedBox(),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
+        // Both buttons must be in the tree, or the guidelines below would
+        // pass with nothing to measure.
+        for (final label in ['Back', 'Close']) {
+          final node = find.semantics.byLabel(label);
+          expect(node, findsOneWidget, reason: '"$label" is in the tree');
+          expect(
+            node.evaluate().single.getSemanticsData().flagsCollection.isButton,
+            isTrue,
+          );
+        }
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        // Not androidTapTargetGuideline: GtTapTarget's minimum is 44, by
+        // choice, short of Android's 48.
+      });
+    });
+
+    testWidgets('stays reachable in a table cell smaller than its area', (
+      tester,
+    ) async {
+      await withSemantics(tester, () async {
+        await tester.pumpWidget(
+          buildTestWidget(
+            Table(
+              defaultVerticalAlignment: .middle,
+              columnWidths: const {
+                0: FixedColumnWidth(32),
+                1: FlexColumnWidth(),
+                2: FixedColumnWidth(32),
+              },
+              children: const [
+                TableRow(
+                  children: [
+                    GtBackButton(routeStackSensitive: false),
+                    GtText('Title'),
+                    GtCancelButton(),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+
+        for (final label in ['Back', 'Close']) {
+          final node = find.semantics.byLabel(label);
+          expect(node, findsOneWidget, reason: '"$label" is in the tree');
+          expect(
+            node.evaluate().single.getSemanticsData().flagsCollection.isButton,
+            isTrue,
+          );
+        }
+        final back = find.semantics.byLabel('Back').evaluate().single;
+        expect(back.rect.width, greaterThanOrEqualTo(44));
+        expect(back.rect.height, greaterThanOrEqualTo(44));
+      });
+    });
+
+    testWidgets('modal app bars keep their back and close buttons', (
+      tester,
+    ) async {
+      await withSemantics(tester, () async {
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          GtThemeProvider(
+            theme: kPersonalTheme,
+            child: MaterialApp(navigatorKey: navigator, home: const SizedBox()),
+          ),
+        );
+        navigator.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(
+              body: Column(
+                children: [
+                  GtModalAppBar(title: 'Filter'),
+                  GtModalAppBar.extended(
+                    title: 'Statement',
+                    action: GtCancelButton(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.semantics.byLabel('Close'), findsNWidgets(2));
+        expect(find.semantics.byLabel('Back'), findsOneWidget);
       });
     });
   });

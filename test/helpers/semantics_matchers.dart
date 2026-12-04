@@ -68,13 +68,37 @@ SemanticsData semanticsDataOf(WidgetTester tester, Finder finder) {
 
 SemanticsNode? _ownedSemanticsOf(RenderObject node) {
   final own = node.debugSemantics;
-  if (own != null && !own.isMergedIntoParent) return own;
+  if (own != null && !own.isMergedIntoParent) return _skipEmptyContainer(own);
 
   SemanticsNode? found;
   node.visitChildren((child) {
     found ??= _ownedSemanticsOf(child);
   });
   return found;
+}
+
+/// Steps from [node] to its only child while [node] carries nothing a screen
+/// reader would announce or act on.
+///
+/// GtTapTarget wraps each control's node in such a container so a [Table]
+/// keeps it, and a test asking about the control means the node inside.
+SemanticsNode _skipEmptyContainer(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  final isEmpty =
+      data.label.isEmpty &&
+      data.value.isEmpty &&
+      data.hint.isEmpty &&
+      data.actions == 0 &&
+      data.flagsCollection.toStrings().isEmpty &&
+      node.childrenCount == 1;
+  if (!isEmpty) return node;
+
+  late SemanticsNode only;
+  node.visitChildren((child) {
+    only = child;
+    return false;
+  });
+  return _skipEmptyContainer(only);
 }
 
 /// Asserts the semantics of the node enclosing [finder].
