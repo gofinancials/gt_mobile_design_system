@@ -72,6 +72,10 @@ abstract final class GtAnnouncer {
     return _send(context, message, Assertiveness.assertive);
   }
 
+  /// Sends [message] to the platform with the given [assertiveness].
+  ///
+  /// Does nothing for a blank message, an unmounted [context], or a platform
+  /// without announcement support.
   static Future<void> _send(
     BuildContext context,
     String message,
@@ -88,4 +92,77 @@ abstract final class GtAnnouncer {
       assertiveness: assertiveness,
     );
   }
+}
+
+/// Speaks [message] once when this widget is first shown, and again whenever
+/// [message] changes, without moving focus.
+///
+/// Use it where something replaces what the user was reading and a live
+/// region would not do: the new content is a whole panel with a button in it,
+/// such as an error state with a retry, or it appears while focus stays on
+/// another control, such as a resend link appearing under a code field.
+/// [GtLiveRegion] still suits a single line of text that changes in place.
+///
+/// Nothing is spoken when no screen reader is running.
+class GtAnnouncement extends StatefulWidget {
+  /// What to say, already localised. Null or blank says nothing.
+  final String? message;
+
+  /// Whether [message] interrupts what is being read, through
+  /// [GtAnnouncer.alert], rather than waiting its turn. Reserve it for errors.
+  /// Defaults to false.
+  final bool assertive;
+
+  /// Whether [message] is spoken when the widget is first shown, rather than
+  /// only when it later changes. Defaults to true.
+  final bool announceInitial;
+
+  /// The content the message describes.
+  final Widget child;
+
+  /// Creates a [GtAnnouncement].
+  const GtAnnouncement({
+    required this.message,
+    required this.child,
+    this.assertive = false,
+    this.announceInitial = true,
+    super.key,
+  });
+
+  @override
+  State<GtAnnouncement> createState() => _GtAnnouncementState();
+}
+
+/// The state for [GtAnnouncement], which sends each announcement after the
+/// frame that shows it.
+class _GtAnnouncementState extends State<GtAnnouncement> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.announceInitial) _announceAfterFrame();
+  }
+
+  @override
+  void didUpdateWidget(covariant GtAnnouncement oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.message != widget.message) _announceAfterFrame();
+  }
+
+  /// Announces [GtAnnouncement.message] once the frame showing it is drawn,
+  /// so the words and the screen agree.
+  void _announceAfterFrame() {
+    final message = widget.message;
+    if (message == null || message.trim().isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.message != message) return;
+      if (widget.assertive) {
+        GtAnnouncer.alert(context, message);
+      } else {
+        GtAnnouncer.announce(context, message);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

@@ -26,6 +26,7 @@ enum GtButtonSize {
   /// A xtra large button with a baseline height of 48.
   xlarge(54);
 
+  /// Creates a [GtButtonSize].
   const GtButtonSize(this.value);
 
   /// The baseline height value in logical pixels.
@@ -166,12 +167,37 @@ abstract class GtButton extends GtStatelessWidget {
     super.key,
   }) : assert(pressedScale > 0 && pressedScale <= 1);
 
-  /// Computes the semantic label dynamically based on the loading state.
+  /// The name a screen reader announces for this button, when it differs
+  /// from what the button draws.
+  ///
+  /// While [isLoading], the spinner replaces the drawn text, so this falls
+  /// back to the button's name followed by [GtA11yStrings.loading], as in
+  /// "Pay, loading", unless [loadingSemanticLabel] is given.
   String? get computedSemanticLabel {
-    if (isLoading) {
-      return loadingSemanticLabel ?? semanticLabel;
-    }
-    return semanticLabel;
+    if (!isLoading) return semanticLabel;
+    if (loadingSemanticLabel != null) return loadingSemanticLabel;
+    final name = semanticLabel ?? textSemanticLabel;
+    if (name == null || name.isEmpty) return GtA11yStrings.loading;
+    return '$name, ${GtA11yStrings.loading}';
+  }
+
+  /// The text this button draws, used to name it while it is loading.
+  ///
+  /// Buttons that draw no text, such as icon buttons, leave this null.
+  @protected
+  String? get textSemanticLabel => null;
+
+  /// Names [content] with [computedSemanticLabel] for screen readers.
+  ///
+  /// Wrap the content passed to the Material button with this, rather than
+  /// the button itself. The label then merges into the button's own node,
+  /// which keeps its tap action and enabled state. A [Semantics] that
+  /// excludes the whole button would drop both.
+  @protected
+  Widget semanticContent(Widget content) {
+    final label = computedSemanticLabel;
+    if (label == null) return content;
+    return Semantics(label: label, excludeSemantics: true, child: content);
   }
 
   /// Returns true if the button is currently in a focused state.

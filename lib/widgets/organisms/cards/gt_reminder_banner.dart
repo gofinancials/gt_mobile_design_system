@@ -112,6 +112,7 @@ class GtReminderBanner extends GtStatelessWidget {
                 children: [
                   GtText(
                     title.upper,
+                    semanticsLabel: title,
                     style: GtTextStyleOverrides.resolve(
                       titleStyle,
                       context.textStyles.h7(),
@@ -125,7 +126,7 @@ class GtReminderBanner extends GtStatelessWidget {
                     subtitle,
                     style: GtTextStyleOverrides.resolve(
                       subtitleStyle,
-                      context.textStyles.subHeadS(),
+                      context.textStyles.labelS(weight: .w500),
                       subtitleColor,
                     ),
                   ),

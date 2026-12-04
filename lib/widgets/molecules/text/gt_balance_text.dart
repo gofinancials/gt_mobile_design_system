@@ -48,6 +48,9 @@ class GtBalanceText extends GtStatelessWidget {
 
   /// An optional sign, such as `+` for a credit, prefixed to [currencySymbol].
   ///
+  /// A negative [amount] with no sign of its own takes `-`, so an overdrawn
+  /// balance reads `-₦ 22,096.06` rather than `₦ -22,096.06`.
+  ///
   /// The sign becomes part of the computed symbol, so it is drawn in
   /// [currencyStyle] alongside the glyph, and it prefixes the amount in the
   /// default semantics label. It is omitted while [hidden] is `true`, so a
@@ -77,14 +80,16 @@ class GtBalanceText extends GtStatelessWidget {
 
   /// Overrides the announced label while [hidden] is `true`.
   ///
-  /// Defaults to `'Balance is hidden'`. Deliberately says nothing about the
+  /// Defaults to [GtA11yStrings.balanceHidden], "Balance hidden", which a host
+  /// app can translate. Deliberately says nothing about the
   /// value — a masked balance must not be readable through the accessibility
   /// tree either.
   final String? hiddenSemanticsLabel;
 
   /// Overrides the announced label while the balance is visible.
   ///
-  /// Defaults to the formatted amount followed by [currencySymbol]. Supply this
+  /// Defaults to [GtA11yStrings.balance] of the signed amount, as in
+  /// "Balance, ₦12,400.00", which a host app can translate. Supply this
   /// where the surrounding context does not already name which balance this is
   /// ("Available balance is ₦12,400.00").
   final String? semanticsLabel;
@@ -179,13 +184,21 @@ class GtBalanceText extends GtStatelessWidget {
     this.iconColor,
   });
 
-  /// The amount as rendered: eight asterisks while [hidden], otherwise
-  /// [amount] formatted without a currency symbol.
+  /// The amount as rendered: eight asterisks while [hidden], otherwise the
+  /// size of [amount] formatted without a currency symbol. Its sign is drawn
+  /// ahead of the symbol instead.
   ///
   /// Exposed so callers can measure or reuse the exact string on screen.
   String get amtDisplay {
     if (hidden) return "********";
-    return AppTextFormatter.formatCurrency(amount, symbol: '');
+    return AppTextFormatter.formatCurrency(amount?.abs(), symbol: '');
+  }
+
+  /// [sign], or `-` for a negative [amount] that names none.
+  String? get _sign {
+    if (sign case String value) return value;
+    if ((amount ?? 0) < 0) return '-';
+    return null;
   }
 
   /// The label handed to the accessibility tree.
@@ -194,17 +207,17 @@ class GtBalanceText extends GtStatelessWidget {
   /// falling back to the defaults documented on each.
   String get semanticLabel {
     if (hidden) {
-      return hiddenSemanticsLabel ?? 'Balance is hidden';
+      return hiddenSemanticsLabel ?? GtA11yStrings.balanceHidden;
     }
     return semanticsLabel ??
-        'Balance is ${sign ?? ''}$amtDisplay $currencySymbol';
+        GtA11yStrings.balance('${_sign ?? ''}$currencySymbol$amtDisplay');
   }
 
-  /// The symbol as drawn: [sign] prefixed to [currencySymbol], or the bare
-  /// [currencySymbol] while [hidden] or when no [sign] is set.
+  /// The symbol as drawn: the sign (see [sign]) prefixed to [currencySymbol],
+  /// or the bare [currencySymbol] while [hidden] or when there is no sign.
   String get _computedSymbol {
     if (hidden) return currencySymbol;
-    if (sign case String value) return '$value$currencySymbol';
+    if (_sign case String value) return '$value$currencySymbol';
     return currencySymbol;
   }
 
@@ -264,7 +277,7 @@ class GtBalanceText extends GtStatelessWidget {
 
     if (animateChanges && !hidden) {
       child = _GtAnimatedBalanceText(
-        amount: amount!,
+        amount: amount!.abs(),
         computedSymbol: _computedSymbol,
         currencyStyle: symbolStyle,
         amountStyle: amtStyle,
@@ -294,6 +307,10 @@ class GtBalanceText extends GtStatelessWidget {
         child: GtInkWell(
           onTap: onVisibilityIconTap,
           role: .button,
+          // The label reads the balance, so the hint says what a press does.
+          semanticHint: hidden
+              ? GtA11yStrings.showBalance
+              : GtA11yStrings.hideBalance,
           child: child,
         ),
       );

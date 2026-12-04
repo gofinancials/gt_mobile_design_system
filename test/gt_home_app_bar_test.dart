@@ -81,6 +81,46 @@ void main() {
       );
     });
 
+    for (final (scale, minButton) in [(1.0, 36.0), (1.1, 34.0)]) {
+      testWidgets('fits a 375 wide phone at text scale $scale', (tester) async {
+        tester.view.physicalSize = const Size(375, 812);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        // The test harness doesn't apply the 1.1 cap, so 1.1 is set directly.
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        // The test font's glyphs are square, so "All Accounts" would measure
+        // about twice its real width. Six of them stand in for it.
+        await tester.pumpWidget(
+          buildTestWidget(
+            GtHomeAppBar(
+              userFullName: 'Alex Lobaloba',
+              onClickHelp: () {},
+              onClickSearch: () {},
+              onClickHide: () {},
+              onClickNotification: () {},
+              onToggleAccounts: () {},
+              toggleAccountText: 'Switch',
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        // The buttons only shrink by the few pixels the row is short of.
+        for (final button in tester.widgetList(find.byType(IconButton))) {
+          final size = tester.getSize(find.byWidget(button));
+          expect(size.width, greaterThanOrEqualTo(minButton));
+        }
+        if (scale == 1.0) {
+          expect(
+            tester.getSize(find.byType(IconButton).first),
+            const Size.square(36),
+          );
+        }
+      });
+    }
+
     testWidgets('sets the switcher label at 12/12, untracked', (tester) async {
       await tester.pumpWidget(buildTestWidget(buildAppBar()));
 
@@ -96,6 +136,67 @@ void main() {
       expect(style.height! * style.fontSize!, moreOrLessEquals(12));
       expect(style.letterSpacing, 0);
       expect(style.fontWeight, FontWeight.w600);
+    });
+  });
+
+  group('avatar initials', () {
+    Widget inMode(ThemeData theme, Widget child) {
+      return GtThemeProvider(
+        theme: kPersonalTheme,
+        child: MaterialApp(
+          theme: theme,
+          home: Scaffold(body: child),
+        ),
+      );
+    }
+
+    for (final (mode, theme) in [
+      ('light', kPersonalTheme.materialLight),
+      ('dark', kPersonalTheme.materialDark),
+    ]) {
+      testWidgets('the home app bar draws them white in $mode mode', (
+        tester,
+      ) async {
+        await tester.pumpWidget(inMode(theme, buildAppBar()));
+
+        final avatar = tester.widget<GtAvatar>(find.byType(GtAvatar));
+        expect(avatar.initialsColor, palette(tester).staticColors.white);
+      });
+
+      testWidgets('the Pro app bar draws them white in $mode mode', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          inMode(
+            theme,
+            GtProAppBar(
+              fullName: 'Alex Lobaloba',
+              businessName: 'Lobaloba Ventures',
+              onClickStat: () {},
+              onClickProfile: () {},
+              onClickNotification: () {},
+            ),
+          ),
+        );
+
+        final avatar = tester.widget<GtAvatar>(find.byType(GtAvatar));
+        expect(avatar.initialsColor, palette(tester).staticColors.white);
+      });
+    }
+
+    testWidgets('dark text.white is not white, so it cannot stand in', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        inMode(kPersonalTheme.materialDark, buildAppBar()),
+      );
+
+      // The reason the initials stopped using text.white: in a dark palette
+      // it is near-black, meant for fills that invert with it.
+      expect(
+        palette(tester).text.white,
+        isNot(palette(tester).staticColors.white),
+      );
     });
   });
 

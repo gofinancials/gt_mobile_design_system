@@ -48,6 +48,8 @@ class GtWelcomeSlides extends GtStatefulWidget {
 /// Manages the [PageController], the active slide index, and the automatic
 /// slide transitions.
 class _GtWelcomeSlidesState extends State<GtWelcomeSlides> {
+  /// The page the carousel opens on, far from the first so it can be swiped
+  /// backwards, and on past the last slide, without running out of pages.
   static const int _virtualInitialPage = 10000;
 
   /// Notifier for the currently active slide index.
@@ -93,12 +95,14 @@ class _GtWelcomeSlidesState extends State<GtWelcomeSlides> {
   void _goToNextSlide() {
     if (widget.slides.length < 2) return;
     _debouncer.run(() {
-      if (!_controller.hasClients) return;
+      if (!_controller.hasClients || !mounted) return;
+      // A screen reader takes longer than two seconds and moves on by
+      // swiping; slides moving on their own would also pull focus away.
+      // Users who reduce motion are spared the movement too.
+      final accessible =
+          MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
+      if (accessible || context.reduceMotion) return;
       final currentPage = _controller.page?.round() ?? _controller.initialPage;
-      if (context.reduceMotion) {
-        _controller.jumpToPage(currentPage + 1);
-        return;
-      }
       _controller.animateToPage(
         currentPage + 1,
         duration: GtMotion.slow,

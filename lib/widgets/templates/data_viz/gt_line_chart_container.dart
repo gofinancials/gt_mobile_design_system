@@ -55,6 +55,11 @@ class GtLineChartContainer extends GtStatelessWidget with GtBottomSheetMixin {
   /// If `true`, the labels will be hidden. Defaults to `false`.
   final bool hideYAxisLabels;
 
+  /// A plain-language summary of the chart, already localised.
+  ///
+  /// See [GtLineChartArea.semanticsLabel], which it is passed to.
+  final String? chartSemanticsLabel;
+
   /// Creates a new [GtLineChartContainer].
   ///
   /// The [items], [calendarTitle], [title], [color], [controller], and
@@ -73,6 +78,7 @@ class GtLineChartContainer extends GtStatelessWidget with GtBottomSheetMixin {
     this.width,
     this.height = 165,
     this.hideYAxisLabels = false,
+    this.chartSemanticsLabel,
   });
 
   /// Retrieves the currently selected date range from the [controller].
@@ -167,6 +173,7 @@ class GtLineChartContainer extends GtStatelessWidget with GtBottomSheetMixin {
               gradient: gradient,
               max: maxValue,
               hideYAxisLabels: hideYAxisLabels,
+              semanticsLabel: chartSemanticsLabel,
               key: ValueKey((items, width, height, color, gradient, maxValue)),
             ),
           ],

@@ -53,6 +53,10 @@ class GtLineChartArea extends StatefulWidget {
   /// A per-point reading is deliberately not offered: dozens of unlabelled
   /// numeric stops are harder to navigate than one sentence that says what the
   /// chart means.
+  ///
+  /// Defaults to [GtA11yStrings.chartSummary] over [items]: how many points,
+  /// the first and last values, and the lowest and highest, each written as
+  /// the chart's tooltip writes it.
   final String? semanticsLabel;
 
   /// Creates a new [GtLineChartArea].
@@ -206,12 +210,27 @@ class _GtLineChartAreaState extends State<GtLineChartArea> {
     }
 
     return GtSemantics(
-      label: widget.semanticsLabel,
+      label: widget.semanticsLabel ?? _summary,
       // The chart is read by dragging a finger along it, which a screen reader
       // user cannot do. The summary stands in for the whole interaction.
-      excludeDescendants: widget.semanticsLabel != null,
-      container: widget.semanticsLabel != null,
+      excludeDescendants: true,
+      container: true,
       child: chart,
+    );
+  }
+
+  /// The default summary of [GtLineChartArea.items], or null when there are
+  /// none.
+  String? get _summary {
+    final items = widget.items;
+    if (items.isEmpty) return null;
+    final byValue = [...items]..sort((a, b) => a.value.compareTo(b.value));
+    return GtA11yStrings.chartSummary(
+      count: items.length,
+      first: _ChartTooltip.format(items.first),
+      last: _ChartTooltip.format(items.last),
+      min: _ChartTooltip.format(byValue.first),
+      max: _ChartTooltip.format(byValue.last),
     );
   }
 }
@@ -251,10 +270,17 @@ class _ChartTooltip extends GtStatelessWidget {
 
   /// Retrieves the formatted string value to display within the tooltip.
   String? get formattedValue {
-    if (item?.formatter != null) {
-      return item?.formatter?.call(item!.value.toString());
+    final item = this.item;
+    return item == null ? null : format(item);
+  }
+
+  /// [item]'s value as the tooltip writes it: through its own formatter, or
+  /// as a short naira amount.
+  static String format(GtLineChartItem item) {
+    if (item.formatter case final formatter?) {
+      return formatter(item.value.toString());
     }
-    return item?.value.asCurrencyShort("N");
+    return item.value.asCurrencyShort("N");
   }
 
   @override

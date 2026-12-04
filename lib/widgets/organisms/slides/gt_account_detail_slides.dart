@@ -6,7 +6,8 @@ import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 /// selected account's details beneath it.
 ///
 /// From top to bottom it draws [GtScaledDots] — only once there is more than
-/// one account — then a fixed 76dp [PageView] of balances, the selected
+/// one account — then a 65dp [PageView] of balances, 8dp clear above and
+/// below, as the Personal Home's balance frame is drawn; then the selected
 /// account's [GtAccountData.subTitle] when it has one, a [GtAccountCopyPill]
 /// captioned with the account's type and number, and finally [actions],
 /// separated from the rest by the section spacing.
@@ -22,7 +23,7 @@ import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 /// undone through the `accountPill*` fields. Whatever the caption shows,
 /// tapping the pill copies the bare [GtAccountData.accountNumber].
 ///
-/// With an empty [controller] only the empty 76dp row and [actions] render;
+/// With an empty [controller] only the empty 81dp row and [actions] render;
 /// the subtitle and the pill need a selected account.
 ///
 /// Inside an enabled [GtSkeleton] an empty [controller] instead draws one
@@ -39,6 +40,14 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
   /// that builds it does. Its [GtAccountDataController.pageController] can
   /// attach to only one [PageView] at a time, so give each mounted slides
   /// widget its own controller.
+  ///
+  /// Passing a different controller remounts the page view, which then opens
+  /// on the new controller's [GtAccountDataController.activeIndex] rather than
+  /// keeping the page the previous controller was on.
+  ///
+  /// To show new balances, set [GtAccountDataController.accounts] on the same
+  /// controller rather than passing a new one: the page view then repaints
+  /// without remounting while the number of accounts is unchanged.
   final GtAccountDataController<T> controller;
 
   /// Called when the page in view changes, with the new index and the
@@ -86,8 +95,8 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
 
   /// Overrides the style of the selected account's [GtAccountData.subTitle].
   ///
-  /// Defaults to [GtTextStyles.subHeadXs]. The line is centred, capped at one
-  /// line, and left out entirely for accounts without a subtitle.
+  /// Defaults to [GtTextStyles.bodyXs] at weight 500, Figma Body/S. The line
+  /// is centred, capped at one line, and left out entirely for accounts without a subtitle.
   final TextStyle? subtitleStyle;
 
   /// Builds the caption shown on the account pill for the selected account.
@@ -130,10 +139,11 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
 
   /// Replaces the account pill's text style outright.
   ///
-  /// Defaults to [GtTextStyles.subHeadXs] at a 12px line height, tinted with
-  /// the resolved [accountPillTextColor]. Because [GtAccountCopyPill.style]
-  /// replaces rather than merges, a style passed here must carry its own
-  /// colour — [accountPillTextColor] then reaches only the copy icon.
+  /// Defaults to [GtTextStyles.bodyXs] at weight 500 and a 12px line height,
+  /// tinted with the resolved [accountPillTextColor]. Because
+  /// [GtAccountCopyPill.style] replaces rather than merges, a style passed
+  /// here must carry its own colour — [accountPillTextColor] then reaches only
+  /// the copy icon.
   final TextStyle? accountPillStyle;
 
   /// Whether the account pill draws its copy icon.
@@ -166,6 +176,23 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
   /// what the pill is and that tapping copies it.
   final String? accountPillSemanticHint;
 
+  /// The label a screen reader reads for each balance while it is visible,
+  /// built from the balance's account.
+  ///
+  /// Defaults to [GtBalanceText]'s own, as in "Balance, ₦12,400.00".
+  final String Function(GtAccountData<T> account)? balanceSemanticsLabelBuilder;
+
+  /// The label a screen reader reads for a balance while [hidden].
+  ///
+  /// Defaults to [GtBalanceText]'s own, "Balance hidden".
+  final String? hiddenBalanceSemanticsLabel;
+
+  /// The label a screen reader reads for the position dots, built from the
+  /// current account's place (counted from 1) and the account count.
+  ///
+  /// Defaults to [GtA11yStrings.accountPosition], as in "Account 1 of 3".
+  final String Function(int index, int count)? positionSemanticsLabelBuilder;
+
   /// Creates a [GtAccountDetailSlides].
   const GtAccountDetailSlides({
     required this.controller,
@@ -184,6 +211,9 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
     this.showAccountPillShadow = false,
     this.accountPillBorderStyle = .none,
     this.accountPillSemanticHint,
+    this.balanceSemanticsLabelBuilder,
+    this.hiddenBalanceSemanticsLabel,
+    this.positionSemanticsLabelBuilder,
     this.subtitleStyle,
     super.key,
   });
@@ -212,9 +242,10 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
     };
     final pillColor = context.palette.primary.alpha10;
     final pillTextColor = accountPillTextColor ?? textColor;
-    final pillStyle = context.textStyles.subHeadXs(
+    final pillStyle = context.textStyles.bodyXs(
       color: pillTextColor,
       heightPx: 12,
+      weight: .w500,
     );
 
     return ListenableBuilder(
@@ -254,14 +285,27 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
                     GtScaledDots(
                       index,
                       length: count,
+                      semanticsLabel:
+                          positionSemanticsLabelBuilder?.call(
+                            index + 1,
+                            count,
+                          ) ??
+                          GtA11yStrings.accountPosition(index + 1, count),
                       activeColor: activeColor,
                       inActiveColor: context.palette.primary.alpha24,
                     ),
                   Padding(
                     padding: context.insets.symmetricDp(vertical: 8.px),
+                    // 65: the balance frame's height in the Personal Home
+                    // (`33590:137472`). The 48 line of an H3 centres in it,
+                    // about 8 inside its top, where the frame sets the text.
                     child: GtSizedBox(
-                      height: 48,
-                      key: Key("accounts-slider-${balances.length}"),
+                      height: 65,
+                      // A new controller must not inherit the page the old
+                      // one was on: Flutter moves the mounted scroll position
+                      // across to it, so the old page would stay on screen
+                      // while activeIndex names another account.
+                      key: ValueKey((controller, balances.length)),
                       child: PageView(
                         controller: controller.pageController,
                         onPageChanged: (value) {
@@ -284,6 +328,14 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
                                     balance.currency ?? AppStrings.naira,
                                 hidden: hidden,
                                 onVisibilityIconTap: onToggleHide,
+                                hiddenSemanticsLabel:
+                                    hiddenBalanceSemanticsLabel,
+                                semanticsLabel:
+                                    index < controller.accounts.length
+                                    ? balanceSemanticsLabelBuilder?.call(
+                                        controller.accounts[index],
+                                      )
+                                    : null,
                               ),
                             ),
                         ],
@@ -295,7 +347,9 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
                       subTitle,
                       textAlign: .center,
                       maxLines: 1,
-                      style: subtitleStyle ?? context.textStyles.subHeadXs(),
+                      style:
+                          subtitleStyle ??
+                          context.textStyles.bodyXs(weight: .w500),
                     ),
                     const GtGap.yLg(),
                   ],

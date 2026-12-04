@@ -55,12 +55,29 @@ class GtSlidesIndicator extends GtStatelessWidget {
   }
 }
 
+/// One segment of a [GtSlidesIndicator], showing the progress of a single
+/// slide.
+///
+/// It sits empty while the slide is pending, runs while it is active and is
+/// full once it is done.
 class GtSlideIndicator extends StatefulWidget {
+  /// The slide this segment tracks.
   final GtLessonSlideData slide;
+
+  /// Whether the slide is pending, active or done, which decides how full the
+  /// segment is.
   final GtLessonSlideState state;
+
+  /// The controller whose playback the active segment follows, and which it
+  /// tells when a timed slide runs out.
   final GtLessonslideController controller;
+
+  /// The color of the filled part of the segment.
+  ///
+  /// Null falls back to the primary palette color.
   final Color? indicatorColor;
 
+  /// Creates a [GtSlideIndicator].
   const GtSlideIndicator({
     required this.slide,
     required this.state,
@@ -73,8 +90,12 @@ class GtSlideIndicator extends StatefulWidget {
   State<GtSlideIndicator> createState() => _GtSlideIndicatorState();
 }
 
+/// The state for [GtSlideIndicator], which starts the slide's progress when it
+/// becomes active.
 class _GtSlideIndicatorState extends State<GtSlideIndicator>
     with TickerProviderStateMixin {
+  /// The media load of an audio-visual slide, so the segment rebuilds once the
+  /// controller has a stream to follow.
   Future<void>? _setupFuture;
 
   /// The progress animation for a timed (non audio-visual) slide.
@@ -100,6 +121,10 @@ class _GtSlideIndicatorState extends State<GtSlideIndicator>
     }
   }
 
+  /// Starts the progress of the active slide, replacing any earlier one.
+  ///
+  /// An audio-visual slide loads its media and follows the player; any other
+  /// slide runs a timed animation attached to the controller.
   void _startProgress() {
     final controller = widget.controller;
     _disposeAnimation();
@@ -118,9 +143,17 @@ class _GtSlideIndicatorState extends State<GtSlideIndicator>
     // Attach before starting: a zero-duration slide completes synchronously
     // inside `forward()`, and the controller has to hear that to advance.
     controller.attachProgress(animation);
+    // A screen reader takes longer than the timer allows and moves on with
+    // the slide's Next action, so a timed slide only advances on its own
+    // when none is running. Read off the platform, as initState cannot read
+    // the MediaQuery.
+    final features =
+        WidgetsBinding.instance.platformDispatcher.accessibilityFeatures;
+    if (features.accessibleNavigation) return;
     animation.forward();
   }
 
+  /// Detaches and disposes the timed progress animation, if one is running.
   void _disposeAnimation() {
     final animation = _animation;
     if (animation == null) return;

@@ -50,7 +50,10 @@ class GtLimitInfoListTile extends GtStatelessWidget {
                     labelStyle ??
                     context.textStyles.bodyXs(color: context.palette.text.sub),
               ),
-              GtText(value, style: valueStyle ?? context.textStyles.subHeadM()),
+              GtText(
+                value,
+                style: valueStyle ?? context.textStyles.labelM(weight: .w500),
+              ),
             ],
           ),
         ),
@@ -76,6 +79,11 @@ class GtLimitEditListTile extends GtStatelessWidget {
   /// An optional callback triggered when the info icon next to the category is tapped.
   final OnPressed? onTapInfo;
 
+  /// The name a screen reader announces for the info icon.
+  ///
+  /// Defaults to [GtA11yStrings.moreInfo], "More information".
+  final String? infoSemanticsLabel;
+
   /// Optional custom text for the edit button. Defaults to localized "edit".
   final String? editText;
 
@@ -99,6 +107,7 @@ class GtLimitEditListTile extends GtStatelessWidget {
     required this.max,
     this.editText,
     this.onTapInfo,
+    this.infoSemanticsLabel,
     this.onEdit,
     this.categoryStyle,
     this.valueStyle,
@@ -109,8 +118,9 @@ class GtLimitEditListTile extends GtStatelessWidget {
   /// for the progress bar.
   double get _fraction => min((value / max), 1);
 
-  /// Calculates the remaining available amount of the limit.
-  num get _remainder => max - value;
+  /// Calculates the remaining available amount of the limit, never below zero:
+  /// the formatter keeps a minus sign since Foundation v0.0.73.
+  num get _remainder => (max - value).clamp(0, double.infinity);
 
   /// The localized, currency-formatted string of the current utilized value.
   String get _formattedValue => AppTextFormatter.formatCurrency(value);
@@ -129,6 +139,7 @@ class GtLimitEditListTile extends GtStatelessWidget {
             WidgetSpan(
               child: GtInkWell(
                 role: .button,
+                semanticsLabel: infoSemanticsLabel ?? GtA11yStrings.moreInfo,
                 onTap: onTapInfo,
                 child: GtIcon(GtIcons.info, size: 18, variant: .soft),
               ),
@@ -137,7 +148,7 @@ class GtLimitEditListTile extends GtStatelessWidget {
         ],
         recognizer: TapGestureRecognizer()..onTap = onTapInfo,
       ),
-      style: categoryStyle ?? context.textStyles.subHeadM(),
+      style: categoryStyle ?? context.textStyles.labelM(weight: .w600),
     );
 
     if (context.inSkeleton) {

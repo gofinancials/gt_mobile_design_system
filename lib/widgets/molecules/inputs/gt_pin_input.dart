@@ -40,6 +40,9 @@ class GtPinInput extends GtStatefulWidget {
   final TextStyle? style;
 
   /// Optional semantic label for accessibility.
+  ///
+  /// Defaults to [GtA11yStrings.codeField], such as "6-digit code", which a
+  /// host app translates under `a11yCodeField`.
   final String? semanticsLabel;
 
   /// The size constraint for the individual PIN cells.
@@ -69,6 +72,15 @@ class GtPinInput extends GtStatefulWidget {
   /// Autofill hints for the input field.
   final List<String>? autofillHints;
 
+  /// When the PIN is validated without the app calling
+  /// [FormState.validate].
+  ///
+  /// Every digit entered marks the PIN as changed for its [Form]. So
+  /// [AutovalidateMode.onUserInteraction], set here or on the enclosing
+  /// [GtForm], shows the error as the PIN changes and clears it once the PIN
+  /// is valid again. Defaults to [AutovalidateMode.disabled].
+  final AutovalidateMode autovalidateMode;
+
   /// Creates a [GtPinInput].
   const GtPinInput({
     super.key,
@@ -92,6 +104,7 @@ class GtPinInput extends GtStatefulWidget {
     this.hapticFeedbackType = .light,
     this.completionHapticFeedbackType,
     this.autofillHints,
+    this.autovalidateMode = .disabled,
   });
 
   @override
@@ -137,13 +150,15 @@ class _GtPinInputState extends State<GtPinInput> {
         final error = widget.validator?.call(value);
         return error;
       },
-      semanticLabel: widget.semanticsLabel,
+      semanticLabel:
+          widget.semanticsLabel ?? GtA11yStrings.codeField(widget.length),
       enabled: widget.isEnabled,
       length: widget.length,
       obscureText: widget.obscureText,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       scrollPadding: .zero,
       autofillHints: widget.autofillHints,
+      autovalidateMode: widget.autovalidateMode,
       autoFocus: widget.autoFocus,
       textInputAction: TextInputAction.done,
       enableHapticFeedback: widget.enableHapticFeedback,
