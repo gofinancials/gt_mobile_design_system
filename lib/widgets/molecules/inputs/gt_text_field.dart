@@ -80,7 +80,17 @@ class GtTextField<T> extends GtStatefulWidget {
   /// How the text should be aligned horizontally.
   final TextAlign? textAlign;
 
-  /// A semantic label for the text field, used by accessibility frameworks.
+  /// Whether the text input itself is hidden from screen readers.
+  ///
+  /// Picker fields set this. They draw a read-only field inside a button that
+  /// already announces the name and value, so the input would be a second,
+  /// misleading stop. The helper and error text below still read.
+  final bool excludeInputSemantics;
+
+  /// The name a screen reader announces for the field.
+  ///
+  /// Defaults to [label]. Set it when the label alone doesn't say what the
+  /// field is for, such as two amount fields on one screen.
   final String? semanticsLabel;
 
   /// Used to enable/disable this form field's auto validation and update its error text.
@@ -115,6 +125,7 @@ class GtTextField<T> extends GtStatefulWidget {
   const GtTextField({
     super.key,
     this.semanticsLabel,
+    this.excludeInputSemantics = false,
     this.decoration,
     this.textInputAction = TextInputAction.next,
     this.textCapitalization,
@@ -150,6 +161,7 @@ class GtTextField<T> extends GtStatefulWidget {
   const GtTextField.multiline({
     super.key,
     this.semanticsLabel,
+    this.excludeInputSemantics = false,
     this.decoration,
     this.textInputAction = TextInputAction.next,
     this.textCapitalization,
@@ -257,113 +269,120 @@ class _GtTextFieldState extends State<GtTextField>
         decoration.errorStyle ??
         helperStyle.copyWith(color: context.palette.error.base);
 
-    return Semantics(
-      label: widget.semanticsLabel ?? "Input Field",
-      child: ListenableBuilder(
-        listenable: Listenable.merge([_ctrl, _inputFocus]),
-        builder: (context, child) {
-          return FormField<TextEditingController>(
-            key: _fieldKey,
-            initialValue: _ctrl,
-            validator: (value) {
-              return widget.validator?.call(value?.text);
-            },
-            enabled: widget.isEnabled,
-            onSaved: (newValue) {
-              return widget.onFieldSubmitted?.call(newValue?.text);
-            },
-            onReset: () {
-              // A reset leaves the field untouched, so clearing it is not an
-              // edit to report.
-              _reportedText = '';
-              _ctrl.clear();
-            },
-            autovalidateMode: widget.autovalidateMode,
-            builder: (formState) {
-              final decor = resolveDecoration(context, formState);
-              final hasError = formState.hasError;
-              final style = hasError ? errorStyle : helperStyle;
-              final helpText = hasError
-                  ? formState.errorText
-                  : widget.helperText;
-              final maxLines = hasError
-                  ? decoration.errorMaxLines
-                  : decoration.helperMaxLines;
+    return ListenableBuilder(
+      listenable: Listenable.merge([_ctrl, _inputFocus]),
+      builder: (context, child) {
+        return FormField<TextEditingController>(
+          key: _fieldKey,
+          initialValue: _ctrl,
+          validator: (value) {
+            return widget.validator?.call(value?.text);
+          },
+          enabled: widget.isEnabled,
+          onSaved: (newValue) {
+            return widget.onFieldSubmitted?.call(newValue?.text);
+          },
+          onReset: () {
+            // A reset leaves the field untouched, so clearing it is not an
+            // edit to report.
+            _reportedText = '';
+            _ctrl.clear();
+          },
+          autovalidateMode: widget.autovalidateMode,
+          builder: (formState) {
+            final decor = resolveDecoration(context, formState);
+            final hasError = formState.hasError;
+            final style = hasError ? errorStyle : helperStyle;
+            final helpText = hasError ? formState.errorText : widget.helperText;
+            final maxLines = hasError
+                ? decoration.errorMaxLines
+                : decoration.helperMaxLines;
 
-              Widget field = _GtTextFieldLayout(
-                hasError: hasError,
-                decoration: decoration,
-                activeDecoration: decor,
-                helperText: helpText,
-                helperStyle: style,
-                focused: _inputFocus.hasFocus || _ctrl.hasValue,
-                maxLines: maxLines,
-                multiline: widget.keyboardType == .multiline,
-                textAlign: widget.textAlign,
-                prefix: widget.prefix,
-                suffix: widget.suffix,
-                labelStyle: labelStyle,
-                labelText: widget.label,
-                child: child!,
-              );
+            Widget field = _GtTextFieldLayout(
+              hasError: hasError,
+              decoration: decoration,
+              activeDecoration: decor,
+              helperText: helpText,
+              helperStyle: style,
+              focused: _inputFocus.hasFocus || _ctrl.hasValue,
+              maxLines: maxLines,
+              multiline: widget.keyboardType == .multiline,
+              textAlign: widget.textAlign,
+              prefix: widget.prefix,
+              suffix: widget.suffix,
+              labelStyle: labelStyle,
+              labelText: widget.label,
+              child: child!,
+            );
 
-              if (widget.shakeController != null) {
-                field = GtSpringShake(
-                  controller: widget.shakeController!,
-                  child: field,
-                );
-              }
-
-              return GestureDetector(
-                onTap: () => context.requestFocus(_inputFocus),
-                behavior: .translucent,
-                // A convenience for pointer users that widens the focus area.
-                // The field itself is the control, so this must not appear as
-                // a second tappable thing beside it.
-                excludeFromSemantics: true,
+            if (widget.shakeController != null) {
+              field = GtSpringShake(
+                controller: widget.shakeController!,
                 child: field,
               );
-            },
-          );
-        },
-        child: _GtScaleToFit(
-          isEnabled: widget.scaleToFit,
-          controller: _ctrl,
-          style: style,
-          builder: (context, fittedStyle) {
-            return TextField(
-              autocorrect: widget.autoCorrect,
-              autofocus: widget.autoFocus,
-              textDirection: .ltr,
-              showCursor: true,
-              textAlign: widget.textAlign ?? .left,
-              focusNode: _inputFocus,
-              textInputAction: widget.textInputAction ?? .done,
-              textCapitalization: widget.textCapitalization ?? .none,
-              style: fittedStyle,
-              maxLength: widget.maxLength,
-              controller: _ctrl,
-              enabled: widget.isEnabled,
-              obscureText: widget.obscureText,
-              keyboardType: widget.keyboardType ?? .text,
-              inputFormatters: widget.inputFormatters,
-              maxLines: widget.maxLines,
-              minLines: widget.minLines,
-              scrollPadding: .zero,
-              onChanged: widget.onChanged,
-              autofillHints: widget.autofillHints,
-              decoration: context.inputStyles
-                  .inputStyle(hintMaxLines: decoration.hintMaxLines)
-                  .copyWith(
-                    hintStyle: hintStyle,
-                    floatingLabelStyle: hintStyle,
-                    hintText: widget.hintText ?? widget.label,
-                    counter: const SizedBox.shrink(),
-                    enabled: widget.isEnabled,
-                  ),
+            }
+
+            return GestureDetector(
+              onTap: () => context.requestFocus(_inputFocus),
+              behavior: .translucent,
+              // A convenience for pointer users that widens the focus area.
+              // The field itself is the control, so this must not appear as
+              // a second tappable thing beside it.
+              excludeFromSemantics: true,
+              child: field,
             );
           },
-        ),
+        );
+      },
+      child: _GtScaleToFit(
+        isEnabled: widget.scaleToFit,
+        controller: _ctrl,
+        style: style,
+        builder: (context, fittedStyle) {
+          // The field is named here, not by the visible label, so the name
+          // merges into the text field's own node. When no hint is given the
+          // hint already reads the label, so naming it again would read it
+          // twice.
+          final semanticsLabel =
+              widget.semanticsLabel ??
+              (widget.hintText == null ? null : widget.label);
+          final field = TextField(
+            autocorrect: widget.autoCorrect,
+            autofocus: widget.autoFocus,
+            textDirection: .ltr,
+            showCursor: true,
+            textAlign: widget.textAlign ?? .left,
+            focusNode: _inputFocus,
+            textInputAction: widget.textInputAction ?? .done,
+            textCapitalization: widget.textCapitalization ?? .none,
+            style: fittedStyle,
+            maxLength: widget.maxLength,
+            controller: _ctrl,
+            enabled: widget.isEnabled,
+            obscureText: widget.obscureText,
+            keyboardType: widget.keyboardType ?? .text,
+            inputFormatters: widget.inputFormatters,
+            maxLines: widget.maxLines,
+            minLines: widget.minLines,
+            scrollPadding: .zero,
+            onChanged: widget.onChanged,
+            autofillHints: widget.autofillHints,
+            decoration: context.inputStyles
+                .inputStyle(hintMaxLines: decoration.hintMaxLines)
+                .copyWith(
+                  hintStyle: hintStyle,
+                  floatingLabelStyle: hintStyle,
+                  hintText: widget.hintText ?? widget.label,
+                  counter: const SizedBox.shrink(),
+                  enabled: widget.isEnabled,
+                ),
+          );
+          if (widget.excludeInputSemantics) {
+            return ExcludeSemantics(child: field);
+          }
+          if (semanticsLabel == null) return field;
+          return Semantics(label: semanticsLabel, child: field);
+        },
       ),
     );
   }
@@ -536,13 +555,16 @@ class _GtTextFieldLayout extends GtStatelessWidget {
         spacing: context.spacingSm,
         mainAxisSize: .min,
         children: [
+          // The text field itself carries the label for screen readers.
           if (focused && labelText.hasValue)
             Flexible(
-              child: GtText(
-                labelText,
-                style: labelStyle,
-                maxLines: 1,
-                overflow: .ellipsis,
+              child: ExcludeSemantics(
+                child: GtText(
+                  labelText,
+                  style: labelStyle,
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                ),
               ),
             ),
           Row(
@@ -563,32 +585,30 @@ class _GtTextFieldLayout extends GtStatelessWidget {
       field = GtBone(borderRadius: activeDecoration.borderRadius, child: field);
     }
 
-    return MergeSemantics(
-      child: Column(
-        crossAxisAlignment: .stretch,
-        mainAxisSize: .min,
-        children: [
-          RepaintBoundary(child: field),
-          AnimatedSize(
+    return Column(
+      crossAxisAlignment: .stretch,
+      mainAxisSize: .min,
+      children: [
+        RepaintBoundary(child: field),
+        AnimatedSize(
+          duration: duration,
+          curve: Curves.easeInOutCubic,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
             duration: duration,
-            curve: Curves.easeInOutCubic,
-            alignment: Alignment.topCenter,
-            child: AnimatedSwitcher(
-              duration: duration,
-              switchInCurve: Curves.easeOut,
-              switchOutCurve: Curves.easeIn,
-              child: _GtTextFieldSupportingText(
-                key: ValueKey((hasError, helperText)),
-                helperText: helperText,
-                helperStyle: helperStyle,
-                hasError: hasError,
-                textAlign: textAlign,
-                maxLines: maxLines,
-              ),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            child: _GtTextFieldSupportingText(
+              key: ValueKey((hasError, helperText)),
+              helperText: helperText,
+              helperStyle: helperStyle,
+              hasError: hasError,
+              textAlign: textAlign,
+              maxLines: maxLines,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

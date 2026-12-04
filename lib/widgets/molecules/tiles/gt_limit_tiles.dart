@@ -79,6 +79,11 @@ class GtLimitEditListTile extends GtStatelessWidget {
   /// An optional callback triggered when the info icon next to the category is tapped.
   final OnPressed? onTapInfo;
 
+  /// The name a screen reader announces for the info icon.
+  ///
+  /// Defaults to [GtA11yStrings.moreInfo], "More information".
+  final String? infoSemanticsLabel;
+
   /// Optional custom text for the edit button. Defaults to localized "edit".
   final String? editText;
 
@@ -102,6 +107,7 @@ class GtLimitEditListTile extends GtStatelessWidget {
     required this.max,
     this.editText,
     this.onTapInfo,
+    this.infoSemanticsLabel,
     this.onEdit,
     this.categoryStyle,
     this.valueStyle,
@@ -133,6 +139,7 @@ class GtLimitEditListTile extends GtStatelessWidget {
             WidgetSpan(
               child: GtInkWell(
                 role: .button,
+                semanticsLabel: infoSemanticsLabel ?? GtA11yStrings.moreInfo,
                 onTap: onTapInfo,
                 child: GtIcon(GtIcons.info, size: 18, variant: .soft),
               ),

@@ -42,6 +42,8 @@ class GtSearchField extends GtStatefulWidget {
   final Widget? suffix;
 
   /// An optional semantic label for the clear button.
+  ///
+  /// Defaults to [MaterialLocalizations.clearButtonTooltip], "Clear text".
   final String? clearSemanticLabel;
 
   /// Whether the field is in read-only action mode, initialized via [GtSearchField.forAction].
@@ -144,7 +146,8 @@ class _GtSearchFieldState extends State<GtSearchField> {
         if (value.text.isEmpty) return const Offstage();
         return GtInkWell(
           role: .button,
-          semanticsLabel: widget.clearSemanticLabel,
+          semanticsLabel:
+              widget.clearSemanticLabel ?? GtA11yStrings.clear(context),
           customBorder: CircleBorder(),
           onTap: () {
             controller.clear();
@@ -167,6 +170,10 @@ class _GtSearchFieldState extends State<GtSearchField> {
       autoCorrect: false,
       autoFocus: widget.autoFocus,
       hintText: widget.hintText,
+      // With no hint the field would have no name at all.
+      semanticsLabel: widget.hintText == null
+          ? GtA11yStrings.search(context)
+          : null,
       controller: controller,
       suffix: widget.suffix ?? suffix,
       prefix:
@@ -181,7 +188,10 @@ class _GtSearchFieldState extends State<GtSearchField> {
       child = GtInkWell(
         onTap: widget._onTap,
         role: .button,
-        semanticsLabel: widget._actionSemanticsLabel,
+        semanticsLabel:
+            widget._actionSemanticsLabel ??
+            widget.hintText ??
+            GtA11yStrings.search(context),
         excludeDescendantSemantics: true,
         child: IgnorePointer(child: child),
       );

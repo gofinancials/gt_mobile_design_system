@@ -984,20 +984,26 @@ class _GtTransferCategoryFieldState extends State<GtTransferCategoryField>
               final category = controller.value ?? _fallbackCategory;
               final size = context.dp(32.px);
 
-              return Row(
-                crossAxisAlignment: .center,
-                mainAxisAlignment: .center,
-                spacing: context.spacingBase,
-                mainAxisSize: .min,
-                children: [
-                  GtImage(
-                    image: category.image.adapt(context),
-                    width: size,
-                    height: size,
-                    isDecorative: true,
-                  ),
-                  GtIcon(GtIcons.chevronDown, size: context.dp(16.px)),
-                ],
+              // The icon is decorative, so the picker is named in words, as
+              // in "Category, Bills".
+              return Semantics(
+                label: GtA11yStrings.category,
+                value: category.label,
+                child: Row(
+                  crossAxisAlignment: .center,
+                  mainAxisAlignment: .center,
+                  spacing: context.spacingBase,
+                  mainAxisSize: .min,
+                  children: [
+                    GtImage(
+                      image: category.image.adapt(context),
+                      width: size,
+                      height: size,
+                      isDecorative: true,
+                    ),
+                    GtIcon(GtIcons.chevronDown, size: context.dp(16.px)),
+                  ],
+                ),
               );
             },
           ),

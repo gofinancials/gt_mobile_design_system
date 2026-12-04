@@ -25,6 +25,27 @@ class GtProAppBar extends GtStatelessWidget implements PreferredSizeWidget {
   /// Flags the business as verified or not to show the verified badge
   final bool verified;
 
+  /// The name a screen reader announces for the statistics button.
+  ///
+  /// Defaults to [GtA11yStrings.statistics], "Statistics".
+  final String? statSemanticsLabel;
+
+  /// The name a screen reader announces for the avatar, which opens the
+  /// profile.
+  ///
+  /// Defaults to [GtA11yStrings.profile], "Profile".
+  final String? profileSemanticsLabel;
+
+  /// The name a screen reader announces for the notifications button.
+  ///
+  /// Defaults to [GtA11yStrings.notifications], "Notifications".
+  final String? notificationSemanticsLabel;
+
+  /// The word a screen reader reads for the verified badge.
+  ///
+  /// Defaults to [GtA11yStrings.verified], "Verified".
+  final String? verifiedSemanticsLabel;
+
   /// Creates a [GtProAppBar].
   const GtProAppBar({
     this.avatar,
@@ -34,14 +55,19 @@ class GtProAppBar extends GtStatelessWidget implements PreferredSizeWidget {
     required this.fullName,
     required this.businessName,
     this.verified = false,
+    this.statSemanticsLabel,
+    this.profileSemanticsLabel,
+    this.notificationSemanticsLabel,
+    this.verifiedSemanticsLabel,
     super.key,
   });
 
-  /// The first word of [fullName], or "User" when there is none.
+  /// The first word of [fullName], or [GtA11yStrings.user] when there is
+  /// none, which a host app translates under `a11yUser`.
   String get _firstName {
-    if (!fullName.hasValue) return "User";
+    if (!fullName.hasValue) return GtA11yStrings.user;
     final names = fullName.split(" ");
-    return names.first.hasValue ? names.first : "User";
+    return names.first.hasValue ? names.first : GtA11yStrings.user;
   }
 
   @override
@@ -60,6 +86,8 @@ class GtProAppBar extends GtStatelessWidget implements PreferredSizeWidget {
                 GtIcons.verified,
                 size: 10,
                 color: context.palette.information.base,
+                semanticsLabel:
+                    verifiedSemanticsLabel ?? GtA11yStrings.verified,
               ),
             ),
           ],
@@ -90,6 +118,7 @@ class GtProAppBar extends GtStatelessWidget implements PreferredSizeWidget {
               // in dark palettes, where it is meant for fills that invert too.
               initialsColor: context.palette.staticColors.white,
               onPressed: onClickProfile,
+              semanticsLabel: profileSemanticsLabel ?? GtA11yStrings.profile,
             ),
             Expanded(
               child: Column(
@@ -99,6 +128,7 @@ class GtProAppBar extends GtStatelessWidget implements PreferredSizeWidget {
                 children: [
                   GtText(
                     "$_firstName,".upper,
+                    semanticsLabel: "$_firstName,",
                     style: context.textStyles.h6(),
                     maxLines: 1,
                   ),
@@ -109,6 +139,7 @@ class GtProAppBar extends GtStatelessWidget implements PreferredSizeWidget {
             GtIconButton(
               icon: GtIcons.trendUpSolid,
               onPressed: onClickStat,
+              semanticLabel: statSemanticsLabel ?? GtA11yStrings.statistics,
               shape: .square,
               color: btnColor,
               variant: .stable,
@@ -118,6 +149,8 @@ class GtProAppBar extends GtStatelessWidget implements PreferredSizeWidget {
             GtIconButton(
               icon: GtIcons.bell,
               onPressed: onClickNotification,
+              semanticLabel:
+                  notificationSemanticsLabel ?? GtA11yStrings.notifications,
               shape: .square,
               color: btnColor,
               variant: .stable,

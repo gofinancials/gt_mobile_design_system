@@ -259,16 +259,13 @@ class _GtDateFieldState extends State<GtDateField> with GtBottomSheetMixin {
 
   @override
   Widget build(BuildContext context) {
-    return GtInkWell(
-      role: .button,
-      borderRadius: context.borderRadiusXl,
-      onTap: () {
-        if (!widget.isEnabled) return;
-        context.resetFocus();
-        _showPicker();
-      },
+    // One stop, named by the label and reading the chosen value, rather than
+    // a button holding a read-only text field.
+    return ListenableBuilder(
+      listenable: _localCtrl.controller,
       child: IgnorePointer(
         child: GtTextField(
+          excludeInputSemantics: true,
           autovalidateMode: widget.autovalidateMode,
           isEnabled: widget.isEnabled,
           decoration: widget.decoration,
@@ -281,6 +278,26 @@ class _GtDateFieldState extends State<GtDateField> with GtBottomSheetMixin {
           suffix: widget.suffix ?? GtIcon(GtIcons.calendarDays),
         ),
       ),
+      builder: (context, child) {
+        final value = _localCtrl.controller.text;
+        return GtInkWell(
+          isEnabled: widget.isEnabled,
+          semanticsLabel: [
+            widget.label ??
+                widget.hintText ??
+                GtA11yStrings.selectDate(context),
+            if (value.isNotEmpty) value,
+          ].join(', '),
+          role: .button,
+          borderRadius: context.borderRadiusXl,
+          onTap: () {
+            if (!widget.isEnabled) return;
+            context.resetFocus();
+            _showPicker();
+          },
+          child: child,
+        );
+      },
     );
   }
 }

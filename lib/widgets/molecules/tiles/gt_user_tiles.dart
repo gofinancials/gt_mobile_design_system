@@ -293,7 +293,11 @@ class GtStakeHolderListTile extends GtStatelessWidget {
             mainAxisAlignment: .center,
             crossAxisAlignment: .stretch,
             children: [
-              GtText(name.upper, style: nameStyle ?? context.textStyles.h7()),
+              GtText(
+                name.upper,
+                semanticsLabel: name,
+                style: nameStyle ?? context.textStyles.h7(),
+              ),
               GtText(
                 position,
                 style:
@@ -416,6 +420,7 @@ class GtStakeHolderStatusListTile extends GtStatelessWidget {
                 children: [
                   GtText(
                     name.upper,
+                    semanticsLabel: name,
                     style: nameStyle ?? context.textStyles.h7(),
                   ),
                   GtText(

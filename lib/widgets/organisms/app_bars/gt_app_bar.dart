@@ -95,6 +95,7 @@ class GtAppBar extends GtStatelessWidget implements PreferredSizeWidget {
     this.padding,
   });
 
+  /// Whether a [leading] widget was given, so no back button is implied.
   bool get _hasLeading => leading != null;
 
   @override
@@ -136,6 +137,8 @@ class GtAppBar extends GtStatelessWidget implements PreferredSizeWidget {
               ),
               GtText(
                 title?.upper,
+                // Read in its own case; capitals can be spelt out.
+                semanticsLabel: title,
                 style: titleSize.getStyle(context, color: titleColor),
                 textAlign: .center,
                 maxLines: 2,

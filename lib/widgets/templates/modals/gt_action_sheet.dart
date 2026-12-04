@@ -180,6 +180,7 @@ class _GtCupertinoActionSheet extends GtStatelessWidget {
         onPressed: navigator.pop,
         child: GtText(
           sheet.resolvedCancelLabel.upper,
+          semanticsLabel: sheet.resolvedCancelLabel,
           style: context.textStyles.button(color: palette.text.strong),
         ),
       ),

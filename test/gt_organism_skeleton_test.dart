@@ -176,7 +176,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final labels = _semanticLabels(tester);
-    expect(labels, contains('SUMMARY'));
+    expect(labels, contains('Summary'));
     expect(labels, contains('CONFIRM'));
     expect(labels, contains('Loading summary'));
     expect(labels, isNot(contains('Ada Obi')));

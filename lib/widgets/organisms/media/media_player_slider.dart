@@ -43,12 +43,16 @@ class GtMediaPlayerSlider extends GtStatelessWidget {
         // any in-flight scrub, with them.
         _Slider(position, duration: duration, state: state, onSeek: onSeek),
         const GtGap.yBase(),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _DurationText(position?.inSeconds ?? 0),
-            _DurationText(duration?.inSeconds ?? 0),
-          ],
+        // The slider reads both times as its value, so they are not read a
+        // second time here.
+        ExcludeSemantics(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _DurationText(position?.inSeconds ?? 0),
+              _DurationText(duration?.inSeconds ?? 0),
+            ],
+          ),
         ),
       ],
     );
@@ -91,6 +95,8 @@ class _Slider extends GtStatelessWidget {
     required this.duration,
   });
 
+  /// Seeks to the position under the drag at [details], ignoring a drag that
+  /// has left the track.
   void _handleDrag(PositionedGestureDetails details, BuildContext context) {
     HapticFeedback.lightImpact();
     final offset = details.localPosition.dx;
@@ -101,8 +107,28 @@ class _Slider extends GtStatelessWidget {
     onSeek((max * fraction).seconds);
   }
 
+  /// How far a screen reader's swipe up or down seeks.
+  static const _step = Duration(seconds: 10);
+
+  /// How a screen reader reads [at], as in "0:12 of 1:30".
+  String _valueAt(num at) =>
+      GtA11yStrings.playbackPosition(at.asDurationString, max.asDurationString);
+
+  /// The position [by] away from the current one, kept within the media.
+  Duration _seekBy(Duration by) {
+    final target = (position ?? Duration.zero) + by;
+    if (target < Duration.zero) return Duration.zero;
+    final end = duration ?? Duration.zero;
+    return target > end ? end : target;
+  }
+
+  /// The current position in whole seconds.
   num get extent => (position?.inSeconds ?? 0);
+
+  /// The media's length in whole seconds.
   num get max => (duration?.inSeconds ?? 0);
+
+  /// How far through the media playback is, from 0 to 1.
   double get progress {
     if (extent > 0 && max > 0) return (extent / max);
     return 0;
@@ -111,13 +137,29 @@ class _Slider extends GtStatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state != MediaPlayerState.loading && state != MediaPlayerState.idle) {
-      return GestureDetector(
-        dragStartBehavior: DragStartBehavior.down,
-        behavior: HitTestBehavior.opaque,
-        onHorizontalDragDown: (details) => _handleDrag(details, context),
-        child: GtAnimatedProgress(
-          value: progress,
-          isBuffering: state.isBuffering,
+      final increased = _seekBy(_step);
+      final decreased = _seekBy(-_step);
+
+      // An adjustable control for screen readers, which swipe up and down to
+      // seek; the drag only answers a finger on the bar.
+      return Semantics(
+        container: true,
+        slider: true,
+        value: _valueAt(extent),
+        increasedValue: _valueAt(increased.inSeconds),
+        decreasedValue: _valueAt(decreased.inSeconds),
+        onIncrease: () => onSeek(increased),
+        onDecrease: () => onSeek(decreased),
+        excludeSemantics: true,
+        child: GestureDetector(
+          dragStartBehavior: DragStartBehavior.down,
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onHorizontalDragDown: (details) => _handleDrag(details, context),
+          child: GtAnimatedProgress(
+            value: progress,
+            isBuffering: state.isBuffering,
+          ),
         ),
       );
     }

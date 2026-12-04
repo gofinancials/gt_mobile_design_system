@@ -163,7 +163,11 @@ class GtVirtualKeypadForm extends GtStatefulWidget {
   OnPressed? get onBioAuth => _onBioAuth;
 }
 
+/// The state for [GtVirtualKeypadForm], which clears the error as the code is
+/// edited.
 class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
+  /// The error shown under the dots, seeded from
+  /// [GtVirtualKeypadForm.errorText].
   String? _errorText;
 
   @override
@@ -191,6 +195,8 @@ class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
     super.dispose();
   }
 
+  /// Clears [_errorText] once the code is edited, when
+  /// [GtVirtualKeypadForm.clearErrorOnEdit] is set.
   void _clearErrorOnEdit() {
     if (widget.clearErrorOnEdit && _errorText != null) {
       setState(() => _errorText = null);
@@ -237,6 +243,8 @@ class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
                 const GtGap.ySectionSm(),
                 GtText(
                   widget.title.upper,
+                  semanticsLabel: widget.title,
+                  headingLevel: 1,
                   style: context.textStyles.h5(heightPx: 24),
                   maxLines: 1,
                   textAlign: .center,
@@ -257,6 +265,7 @@ class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
                 filled: widget.fillInactiveDots,
                 color: widget.color,
                 inactiveColor: widget.inactiveColor,
+                semanticsLabel: widget.title,
               ),
               Expanded(
                 child: GtKeyPadGrid(

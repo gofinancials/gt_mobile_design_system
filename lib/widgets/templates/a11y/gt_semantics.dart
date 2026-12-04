@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 
 /// Applies design-system accessibility semantics to [child].
@@ -92,6 +93,9 @@ class GtSemantics extends StatelessWidget {
   /// Called when an assistive technology activates this control.
   final VoidCallback? onTap;
 
+  /// Called when an assistive technology long-presses this control.
+  final VoidCallback? onLongPress;
+
   /// The widget to annotate.
   final Widget child;
 
@@ -113,6 +117,7 @@ class GtSemantics extends StatelessWidget {
     this.container = false,
     this.mergeDescendants = false,
     this.onTap,
+    this.onLongPress,
     super.key,
   });
 
@@ -131,7 +136,8 @@ class GtSemantics extends StatelessWidget {
         !mergeDescendants &&
         !isLiveRegion &&
         !container &&
-        onTap == null;
+        onTap == null &&
+        onLongPress == null;
   }
 
   /// Whether this node should be announced as a structural heading.
@@ -162,11 +168,13 @@ class GtSemantics extends StatelessWidget {
       expanded: role.hasExpandedState ? isExpanded : null,
       inMutuallyExclusiveGroup: role.isMutuallyExclusive ? true : null,
       header: _isHeading ? true : null,
+      role: role == .tab ? SemanticsRole.tab : null,
       headingLevel: headingLevel,
       enabled: role.isInteractive ? effectiveEnabled : null,
       liveRegion: isLiveRegion ? true : null,
       excludeSemantics: excludeDescendants,
       onTap: effectiveEnabled ? onTap : null,
+      onLongPress: effectiveEnabled ? onLongPress : null,
       child: child,
     );
 

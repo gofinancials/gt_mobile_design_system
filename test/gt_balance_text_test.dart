@@ -18,7 +18,7 @@ void main() {
   ) async {
     const balance = GtBalanceText(amount: -22096.06);
     expect(balance.amtDisplay, '22,096.06');
-    expect(balance.semanticLabel, contains('-22,096.06'));
+    expect(balance.semanticLabel, contains('-${AppStrings.naira}22,096.06'));
 
     await tester.pumpWidget(buildTestWidget(balance));
     expect(find.text('-${AppStrings.naira} '), findsOneWidget);

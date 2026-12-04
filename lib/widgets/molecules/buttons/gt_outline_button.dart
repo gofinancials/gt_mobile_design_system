@@ -61,6 +61,8 @@ class GtOutlineButton extends GtButton {
     super.textColor,
     super.focusColor,
     super.cornerRadius,
+    super.semanticLabel,
+    super.loadingSemanticLabel,
     this.textCase = .upper,
     this.style,
     super.key,
@@ -113,6 +115,9 @@ class GtOutlineButton extends GtButton {
   }
 
   @override
+  String? get textSemanticLabel => text;
+
+  @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textColor = _textColor(palette);
@@ -160,23 +165,25 @@ class GtOutlineButton extends GtButton {
               context.resetFocus();
               onPressed();
             },
-      child: GtAnimatedFade(
-        child1: GtButtonText(
-          alignment: alignment,
-          size: size,
-          text.value,
-          disabled: isDisabled,
-          icon: leadingIcon,
-          trailingIcon: trailingIcon,
-          textColor: textColor,
-          animateChanges: enableLabelAnimation,
-          style: style,
-          textCase: textCase,
-          iconSize: iconSize,
-          iconSpacing: iconSpacing,
+      child: semanticContent(
+        GtAnimatedFade(
+          child1: GtButtonText(
+            alignment: alignment,
+            size: size,
+            text.value,
+            disabled: isDisabled,
+            icon: leadingIcon,
+            trailingIcon: trailingIcon,
+            textColor: textColor,
+            animateChanges: enableLabelAnimation,
+            style: style,
+            textCase: textCase,
+            iconSize: iconSize,
+            iconSpacing: iconSpacing,
+          ),
+          child2: GtSpinner(color: textColor),
+          showFirst: !isLoading,
         ),
-        child2: GtSpinner(color: textColor),
-        showFirst: !isLoading,
       ),
     );
 

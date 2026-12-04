@@ -76,6 +76,11 @@ class GtTransferDetailScaffold extends GtStatelessWidget {
   /// If null, defaults to [GtIcons.download].
   final IconData? downloadIcon;
 
+  /// The name a screen reader announces for the download button.
+  ///
+  /// Defaults to [GtA11yStrings.download], "Download".
+  final String? downloadSemanticsLabel;
+
   /// Optional callback executed when the download icon button in the top app bar is pressed.
   ///
   /// If provided, a download icon button will be rendered on the left of the app bar.
@@ -109,6 +114,7 @@ class GtTransferDetailScaffold extends GtStatelessWidget {
     this.buttonTextColor,
     this.buttonBackgroundColor,
     this.downloadIcon,
+    this.downloadSemanticsLabel,
     this.onDownload,
     this.isLoading = false,
     this.loadingSemanticsLabel,
@@ -130,6 +136,7 @@ class GtTransferDetailScaffold extends GtStatelessWidget {
       leading = GtIconButton(
         icon: downloadIcon ?? GtIcons.download,
         onPressed: onDownload!,
+        semanticLabel: downloadSemanticsLabel ?? GtA11yStrings.download,
         contentPadding: .zero,
         iconColor: context.palette.icon.strong,
         color: context.palette.staticColors.transparent,

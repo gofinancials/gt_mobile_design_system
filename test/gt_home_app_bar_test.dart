@@ -81,6 +81,46 @@ void main() {
       );
     });
 
+    for (final (scale, minButton) in [(1.0, 36.0), (1.1, 34.0)]) {
+      testWidgets('fits a 375 wide phone at text scale $scale', (tester) async {
+        tester.view.physicalSize = const Size(375, 812);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        // The test harness doesn't apply the 1.1 cap, so 1.1 is set directly.
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+        // The test font's glyphs are square, so "All Accounts" would measure
+        // about twice its real width. Six of them stand in for it.
+        await tester.pumpWidget(
+          buildTestWidget(
+            GtHomeAppBar(
+              userFullName: 'Alex Lobaloba',
+              onClickHelp: () {},
+              onClickSearch: () {},
+              onClickHide: () {},
+              onClickNotification: () {},
+              onToggleAccounts: () {},
+              toggleAccountText: 'Switch',
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        // The buttons only shrink by the few pixels the row is short of.
+        for (final button in tester.widgetList(find.byType(IconButton))) {
+          final size = tester.getSize(find.byWidget(button));
+          expect(size.width, greaterThanOrEqualTo(minButton));
+        }
+        if (scale == 1.0) {
+          expect(
+            tester.getSize(find.byType(IconButton).first),
+            const Size.square(36),
+          );
+        }
+      });
+    }
+
     testWidgets('sets the switcher label at 12/12, untracked', (tester) async {
       await tester.pumpWidget(buildTestWidget(buildAppBar()));
 

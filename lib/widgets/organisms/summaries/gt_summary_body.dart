@@ -176,6 +176,7 @@ class GtSummaryBody extends GtStatelessWidget {
         if (headline case String heading when heading.hasValue) ...[
           GtText(
             heading.upper,
+            semanticsLabel: heading,
             key: const Key('summary-title'),
             style: context.textStyles.h5(),
             maxLines: 1,
@@ -251,9 +252,13 @@ class GtSummaryBody extends GtStatelessWidget {
 
 /// The centred amount block used by [GtSummaryAmountStyle.featured].
 class _SummaryFeaturedAmount extends GtStatelessWidget {
+  /// The amount to show.
   final String amount;
+
+  /// An optional line under the amount.
   final String? caption;
 
+  /// Creates a [_SummaryFeaturedAmount].
   const _SummaryFeaturedAmount({required this.amount, this.caption});
 
   @override
@@ -323,10 +328,16 @@ class _SummarySectionCard extends GtStatelessWidget {
   /// Overrides padding. Null preserves the current default.
   final EdgeInsetsGeometry? padding;
 
+  /// The section whose title and rows the card shows.
   final GtSummarySection section;
+
+  /// The amount that leads the card, above the section title. Null shows none.
   final String? amount;
+
+  /// The card's position among the summary's cards, which keys its rows.
   final int index;
 
+  /// Creates a [_SummarySectionCard].
   const _SummarySectionCard(
     this.section, {
     this.backgroundColor,

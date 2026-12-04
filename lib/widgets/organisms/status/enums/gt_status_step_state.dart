@@ -48,6 +48,19 @@ enum GtStatusStepState {
     _ => color(palette),
   };
 
+  /// The state a screen reader announces, as the step's colour and node only
+  /// show it by sight.
+  ///
+  /// Each string can be translated by the host app under its key, such as
+  /// `a11yInProgress`; see [GtA11yStrings].
+  String get semanticsValue => switch (this) {
+    .pending => GtA11yStrings.pending,
+    .active => GtA11yStrings.inProgress,
+    .success => GtA11yStrings.completed,
+    .failed => GtA11yStrings.failed,
+    .reversed => GtA11yStrings.reversed,
+  };
+
   /// Default node rendering strategy when no explicit icon override is provided.
   GtStatusStepNodeKind get nodeKind => switch (this) {
     .pending => GtStatusStepNodeKind.outlineDot,

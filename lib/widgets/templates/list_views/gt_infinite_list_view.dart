@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:gt_mobile_foundation/foundation.dart';
 import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 
@@ -123,6 +124,10 @@ class _GtPaginationObserver {
       final limit = position.maxScrollExtent - threshold() - 1;
       final target = math.min(start + context.fractionalHeight(0.05), limit);
       if (target <= start) return;
+      if (context.reduceMotion) {
+        position.jumpTo(target);
+        return;
+      }
       position.animateTo(
         target,
         duration: 500.milliseconds,
@@ -275,13 +280,28 @@ class _GtInfiniteListViewState<T> extends State<GtInfiniteListView<T>> {
     super.dispose();
   }
 
+  /// The pull-to-refresh, which the screen-reader Refresh action shows.
+  final _refreshKey = GlobalKey<RefreshIndicatorState>();
+
   @override
   Widget build(BuildContext context) {
     final showLoader = data.isLoading && data.hasData;
     Widget body = RefreshIndicator.adaptive(
+      key: _refreshKey,
       onRefresh: widget.onRefresh,
       edgeOffset: indicatorOffset,
       child: widget.child,
+    );
+
+    // A screen reader scrolls with its own gestures and cannot pull past the
+    // top, so refreshing is offered as a named action that runs the same
+    // indicator.
+    body = Semantics(
+      customSemanticsActions: {
+        CustomSemanticsAction(label: GtA11yStrings.refresh(context)): () =>
+            _refreshKey.currentState?.show(),
+      },
+      child: body,
     );
 
     if (padding != null) {
@@ -294,7 +314,7 @@ class _GtInfiniteListViewState<T> extends State<GtInfiniteListView<T>> {
       children: [
         Expanded(child: body),
         if (showLoader)
-          widget.loader ?? const GtProgress()
+          widget.loader ?? GtProgress(semanticsLabel: GtA11yStrings.loading)
         else
           GtSizedBox(height: 6),
       ],
@@ -438,7 +458,8 @@ class _GtInfiniteListSliverState<T> extends State<GtInfiniteListSliver<T>> {
         widget.child,
         SliverToBoxAdapter(
           child: showLoader
-              ? widget.loader ?? const GtProgress()
+              ? widget.loader ??
+                    GtProgress(semanticsLabel: GtA11yStrings.loading)
               : GtSizedBox(height: 6),
         ),
       ],

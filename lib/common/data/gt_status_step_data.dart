@@ -22,6 +22,12 @@ class GtStatusStepData {
   /// Optional custom subtitle text color override. If null, defaults to the standard neutral sub text color.
   final Color? subtitleColor;
 
+  /// The state a screen reader announces for the step, already localised.
+  ///
+  /// Defaults to [GtStatusStepState.semanticsValue], such as "Completed" or
+  /// "In progress", which the colour and node only show by sight.
+  final String? stateSemanticsLabel;
+
   /// Creates a [GtStatusStepData].
   const GtStatusStepData({
     required this.label,
@@ -30,10 +36,21 @@ class GtStatusStepData {
     this.icon,
     this.iconColor,
     this.subtitleColor,
+    this.stateSemanticsLabel,
   });
 
+  /// Whether the step completed successfully.
   bool get isSuccess => state == .success;
+
+  /// Whether the step failed.
   bool get isFailure => state == .failed;
+
+  /// Whether the step is under way.
   bool get isActive => state == .active;
+
+  /// Whether the step has not been reached yet.
   bool get isPending => state == .pending;
+
+  /// The state a screen reader announces for the step.
+  String get semanticsValue => stateSemanticsLabel ?? state.semanticsValue;
 }

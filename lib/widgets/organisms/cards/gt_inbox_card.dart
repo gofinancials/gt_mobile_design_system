@@ -138,6 +138,7 @@ class GtInboxCard extends GtStatelessWidget {
             25,
             child: Center(
               child: GtText(
+                semanticsLabel: GtA11yStrings.messageCount(messageCount),
                 "$messageCount",
                 style: GtTextStyleOverrides.resolve(
                   messageCountStyle,
@@ -167,6 +168,7 @@ class GtInboxCard extends GtStatelessWidget {
                       scale: .6,
                       child: GtCountIndicator(
                         ureadCount,
+                        semanticsLabel: GtA11yStrings.unreadCount(ureadCount),
                         backgroundColor: unreadBackgroundColor,
                         textColor: unreadTextColor,
                         style: unreadTextStyle,
@@ -176,7 +178,8 @@ class GtInboxCard extends GtStatelessWidget {
               ],
             ),
           ),
-          onTap: onTap,
+          // The card's own ink well handles the tap. Passing it here too
+          // made a second, nested button for the same action.
         ),
       ),
     );

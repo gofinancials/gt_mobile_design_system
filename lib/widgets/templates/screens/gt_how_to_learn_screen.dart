@@ -119,6 +119,8 @@ class GtHowToLearnScreen extends GtStatelessWidget {
               GtSizedBox(height: 100),
               GtText(
                 title.upper,
+                semanticsLabel: title,
+                headingLevel: 1,
                 textAlign: .center,
                 style: context.textStyles.h4(color: color),
               ),

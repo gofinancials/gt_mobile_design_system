@@ -46,6 +46,7 @@ class GtTitleAppBar extends GtStatelessWidget implements PreferredSizeWidget {
     this.padding,
   }) : assert(title.length > 0);
 
+  /// Whether [trailing] holds a widget, so no cancel button is implied.
   bool get _hasTrailing => trailing?.hasValue ?? false;
 
   @override
@@ -74,6 +75,7 @@ class GtTitleAppBar extends GtStatelessWidget implements PreferredSizeWidget {
             Expanded(
               child: GtText(
                 title.upper,
+                semanticsLabel: title,
                 style: context.textStyles.h5(),
                 maxLines: 1,
                 middleEllipsis: titleMiddleEllipsis,

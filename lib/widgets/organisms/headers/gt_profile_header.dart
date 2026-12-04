@@ -89,6 +89,7 @@ class GtProfileHeader extends GtStatelessWidget {
             children: [
               GtText(
                 title.upper,
+                semanticsLabel: title,
                 style: context.textStyles.h5(
                   heightPx: 24,
                   color: palette.text.strong,
@@ -232,6 +233,7 @@ class GtProfileHeroHeader extends GtStatelessWidget {
         ),
         GtText(
           name.upper,
+          semanticsLabel: name,
           style: context.textStyles.d4(heightPx: 32),
           textAlign: .center,
         ),

@@ -176,6 +176,23 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
   /// what the pill is and that tapping copies it.
   final String? accountPillSemanticHint;
 
+  /// The label a screen reader reads for each balance while it is visible,
+  /// built from the balance's account.
+  ///
+  /// Defaults to [GtBalanceText]'s own, as in "Balance, ₦12,400.00".
+  final String Function(GtAccountData<T> account)? balanceSemanticsLabelBuilder;
+
+  /// The label a screen reader reads for a balance while [hidden].
+  ///
+  /// Defaults to [GtBalanceText]'s own, "Balance hidden".
+  final String? hiddenBalanceSemanticsLabel;
+
+  /// The label a screen reader reads for the position dots, built from the
+  /// current account's place (counted from 1) and the account count.
+  ///
+  /// Defaults to [GtA11yStrings.accountPosition], as in "Account 1 of 3".
+  final String Function(int index, int count)? positionSemanticsLabelBuilder;
+
   /// Creates a [GtAccountDetailSlides].
   const GtAccountDetailSlides({
     required this.controller,
@@ -194,6 +211,9 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
     this.showAccountPillShadow = false,
     this.accountPillBorderStyle = .none,
     this.accountPillSemanticHint,
+    this.balanceSemanticsLabelBuilder,
+    this.hiddenBalanceSemanticsLabel,
+    this.positionSemanticsLabelBuilder,
     this.subtitleStyle,
     super.key,
   });
@@ -265,6 +285,12 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
                     GtScaledDots(
                       index,
                       length: count,
+                      semanticsLabel:
+                          positionSemanticsLabelBuilder?.call(
+                            index + 1,
+                            count,
+                          ) ??
+                          GtA11yStrings.accountPosition(index + 1, count),
                       activeColor: activeColor,
                       inActiveColor: context.palette.primary.alpha24,
                     ),
@@ -302,6 +328,14 @@ class GtAccountDetailSlides<T> extends GtStatelessWidget {
                                     balance.currency ?? AppStrings.naira,
                                 hidden: hidden,
                                 onVisibilityIconTap: onToggleHide,
+                                hiddenSemanticsLabel:
+                                    hiddenBalanceSemanticsLabel,
+                                semanticsLabel:
+                                    index < controller.accounts.length
+                                    ? balanceSemanticsLabelBuilder?.call(
+                                        controller.accounts[index],
+                                      )
+                                    : null,
                               ),
                             ),
                         ],

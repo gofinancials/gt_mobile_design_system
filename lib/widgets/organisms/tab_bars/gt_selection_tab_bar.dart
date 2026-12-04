@@ -60,11 +60,25 @@ class GtSelectionTabbar<T> extends GtStatefulWidget {
   State<GtSelectionTabbar<T>> createState() => _GtSelectionTabbarState<T>();
 }
 
+/// The state for [GtSelectionTabbar], which measures the selected tab so a
+/// shared indicator can glide to it.
 class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
+  /// Identifies the row of tabs, the frame the indicator is positioned in.
   final GlobalKey _tabRowKey = GlobalKey();
+
+  /// One key per tab, to measure the selected tab's position.
   late List<GlobalKey> _tabKeys;
+
+  /// Where the selected tab sits within the row, which the indicator fills.
+  ///
+  /// Null until measured, and when no tab is selected.
   Rect? _indicatorRect;
+
+  /// Whether a measure of the indicator is already queued for after the frame.
   bool _measureScheduled = false;
+
+  /// Whether a refresh of the selected tab is already queued for after the
+  /// frame.
   bool _refreshScheduled = false;
 
   @override
@@ -107,6 +121,7 @@ class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
     super.dispose();
   }
 
+  /// Rebuilds and re-measures the indicator when the controller's tab changes.
   void _handleSelectionChanged() {
     if (!mounted) return;
     setState(() {});
@@ -129,6 +144,11 @@ class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
     });
   }
 
+  /// Replaces the controller's selected tab with its instance in the current
+  /// [GtSelectionTabbar.tabs].
+  ///
+  /// The instances are equal by value, so the controller only notifies when the
+  /// label or icon actually moved.
   void _refreshSelectedTab() {
     final activeTab = widget.controller.value;
     if (activeTab == null) return;
@@ -139,6 +159,7 @@ class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
     widget.controller.value = widget.tabs[activeIndex];
   }
 
+  /// Queues one [_measureIndicator] for after the frame, once at a time.
   void _scheduleIndicatorMeasure() {
     if (_measureScheduled) return;
     _measureScheduled = true;
@@ -149,6 +170,8 @@ class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
     });
   }
 
+  /// Records where the selected tab sits within the row, or clears the
+  /// indicator when no tab is selected.
   void _measureIndicator() {
     final activeTab = widget.controller.value;
     if (activeTab == null) {
@@ -172,11 +195,14 @@ class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
     setState(() => _indicatorRect = nextRect);
   }
 
+  /// Removes the indicator, if one is showing.
   void _clearIndicator() {
     if (_indicatorRect == null) return;
     setState(() => _indicatorRect = null);
   }
 
+  /// Selects [newTab] on the controller, then reports it to
+  /// [GtSelectionTabbar.onChangeTab] after the frame.
   void _handleTabSelected(GtTabData<T> newTab) {
     widget.controller.value = newTab;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -211,6 +237,8 @@ class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
                   onSelect: _handleTabSelected,
                   variant: variant,
                   fill: widget.fill,
+                  tabIndex: index,
+                  tabCount: tabs.length,
                 )
               : GtTabPill(
                   text: tab.label,
@@ -223,6 +251,8 @@ class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
                   onSelect: _handleTabSelected,
                   variant: variant,
                   fill: widget.fill,
+                  tabIndex: index,
+                  tabCount: tabs.length,
                 ),
         ),
     ];
@@ -274,11 +304,19 @@ class _GtSelectionTabbarState<T> extends State<GtSelectionTabbar<T>> {
   }
 }
 
+/// The background that glides behind the selected tab.
 class _GtTabIndicator extends GtStatelessWidget {
+  /// The pill variant that picks the indicator's color.
   final GtPillVariant variant;
+
+  /// Custom pill colors, whose [GtTabPillStyle.activeBgColor] replaces the
+  /// variant's color.
   final GtTabPillStyle? style;
+
+  /// The corner radius of the indicator.
   final BorderRadius borderRadius;
 
+  /// Creates a [_GtTabIndicator].
   const _GtTabIndicator({
     required this.variant,
     required this.style,

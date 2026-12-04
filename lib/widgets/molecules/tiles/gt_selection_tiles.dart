@@ -39,6 +39,8 @@ class GtMenuListTile<T> extends StatelessWidget {
       // A menu row performs an action rather than selecting one of a set.
       role: .button,
       semanticsLabel: text,
+      // The label names the row, so the visible text is not read again.
+      excludeDescendantSemantics: true,
       onTap: () => onSelect(value),
       child: Padding(
         padding: context.insets.symmetricDp(vertical: 4.px),
@@ -172,6 +174,8 @@ class GtSelectionListTile<T> extends GtStatelessWidget {
       role: .radio,
       isChecked: isSelected,
       semanticsLabel: text,
+      // The label names the row, so the visible text is not read again.
+      excludeDescendantSemantics: true,
       onTap: () => onSelect(value),
       child: Row(
         spacing: context.spacingMd,

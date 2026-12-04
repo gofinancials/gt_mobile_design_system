@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:gt_mobile_foundation/foundation.dart';
 import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 
@@ -74,46 +75,83 @@ class GtAlertBanner extends GtStatelessWidget {
     final palette = context.palette;
     final bgColor = variant.getIconColor(palette);
 
+    final message = GtSemantics(
+      // The banner's own tap is offered on the message alone, so the close
+      // button beside it is a separate control rather than a button nested
+      // inside a button.
+      role: onTap == null ? .none : .button,
+      mergeDescendants: true,
+      onTap: onTap,
+      // Merged into the message's own node, so the message sorts ahead of the
+      // close button.
+      child: Semantics(
+        sortKey: const OrdinalSortKey(0),
+        child: Column(
+          spacing: verticalSpacing ?? context.spacingSm,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GtText(
+              title.upper,
+              semanticsLabel: title,
+              style: GtTextStyleOverrides.resolve(
+                titleStyle,
+                context.textStyles.buttonS(),
+                titleColor,
+              ),
+            ),
+            GtText(
+              subtitle,
+              style: GtTextStyleOverrides.resolve(
+                subtitleStyle,
+                context.textStyles.labelS(weight: .w500),
+                subtitleColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     return GtAnimatedFade(
       showFirst: !hidden,
       child2: const Offstage(),
-      child1: GtInkWell(
-        role: .button,
-        borderRadius: context.borderRadius2Xl,
-        onTap: onTap,
-        child: GtCard(
-          padding: padding ?? context.insets.allDp(12.px),
-          color: backgroundColor ?? bgColor,
-          child: Column(
-            spacing: verticalSpacing ?? context.spacingSm,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                spacing: horizontalSpacing ?? context.spacingBase,
-                crossAxisAlignment: .start,
-                mainAxisAlignment: .spaceBetween,
-                children: [
-                  GtSquareConstrainedBox(84, child: icon),
-                  GtCancelButton(onTap: onClose, alignment: .topRight),
-                ],
-              ),
-              GtText(
-                title.upper,
-                style: GtTextStyleOverrides.resolve(
-                  titleStyle,
-                  context.textStyles.buttonS(),
-                  titleColor,
+      child1: Semantics(
+        // Scopes the sort keys, so the message is read before the close
+        // button even though the button is drawn above it.
+        container: true,
+        explicitChildNodes: true,
+        child: GtInkWell(
+          borderRadius: context.borderRadius2Xl,
+          excludeFromSemantics: true,
+          onTap: onTap,
+          child: GtCard(
+            padding: padding ?? context.insets.allDp(12.px),
+            color: backgroundColor ?? bgColor,
+            child: Column(
+              spacing: verticalSpacing ?? context.spacingSm,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  spacing: horizontalSpacing ?? context.spacingBase,
+                  crossAxisAlignment: .start,
+                  mainAxisAlignment: .spaceBetween,
+                  children: [
+                    GtSquareConstrainedBox(84, child: icon),
+                    Semantics(
+                      // A node of its own, so the sort key lands beside the
+                      // message's rather than on the banner.
+                      container: true,
+                      sortKey: const OrdinalSortKey(1),
+                      child: GtCancelButton(
+                        onTap: onClose,
+                        alignment: .topRight,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              GtText(
-                subtitle,
-                style: GtTextStyleOverrides.resolve(
-                  subtitleStyle,
-                  context.textStyles.labelS(weight: .w500),
-                  subtitleColor,
-                ),
-              ),
-            ],
+                message,
+              ],
+            ),
           ),
         ),
       ),

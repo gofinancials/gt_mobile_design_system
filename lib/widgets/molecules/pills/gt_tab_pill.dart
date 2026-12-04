@@ -81,6 +81,24 @@ class GtTabPill<T> extends GtStatelessWidget {
   /// Tab bars that split the row between their tabs set this.
   final bool fill;
 
+  /// This tab's place in its bar, counted from 0, read with [tabCount] as
+  /// "Tab 1 of 4" after the tab's name.
+  ///
+  /// Tab bars set both. Leave them null for a pill shown on its own.
+  final int? tabIndex;
+
+  /// How many tabs the bar holds. See [tabIndex].
+  final int? tabCount;
+
+  /// The name a screen reader announces for this tab, in the tab's own case.
+  ///
+  /// Read as [text] given, never upper-cased the way it is drawn, so a screen
+  /// reader doesn't spell out a short word letter by letter.
+  String semanticsName(BuildContext context) {
+    if (tabIndex == null || tabCount == null) return text;
+    return '$text\n${GtA11yStrings.tabPosition(context, tabIndex!, tabCount!)}';
+  }
+
   /// Creates a [GtTabPill].
   const GtTabPill({
     super.key,
@@ -96,6 +114,8 @@ class GtTabPill<T> extends GtStatelessWidget {
     this.autoScroll = false,
     this.showSelectedBackground = true,
     this.fill = false,
+    this.tabIndex,
+    this.tabCount,
   });
 
   /// Creates a specialized selection variant of the tab pill.
@@ -113,8 +133,12 @@ class GtTabPill<T> extends GtStatelessWidget {
     bool autoScroll,
     bool showSelectedBackground,
     bool fill,
+    int? tabIndex,
+    int? tabCount,
   }) = GtSelectionPill<T>;
 
+  /// The variant to draw: the [style]'s, else [variant], else
+  /// [GtPillVariant.strong].
   GtPillVariant get effectiveVariant => style?.variant ?? variant ?? .strong;
 
   /// Gets the appropriate text color based on the tab's current selection state.
@@ -182,6 +206,8 @@ class GtTabPill<T> extends GtStatelessWidget {
       // no way to hear which one they are currently on.
       role: .tab,
       isSelected: isSelected,
+      semanticsLabel: semanticsName(context),
+      excludeDescendantSemantics: true,
       onTap: () => onSelect(value),
       child: GtPill(
         // A new pill when [fill] flips, because its container cannot animate
@@ -225,6 +251,8 @@ class GtSelectionPill<T> extends GtTabPill<T> {
     super.autoScroll,
     super.showSelectedBackground,
     super.fill,
+    super.tabIndex,
+    super.tabCount,
   });
 
   @override
@@ -273,6 +301,8 @@ class GtSelectionPill<T> extends GtTabPill<T> {
       // no way to hear which one they are currently on.
       role: .tab,
       isSelected: isSelected,
+      semanticsLabel: semanticsName(context),
+      excludeDescendantSemantics: true,
       onTap: () => onSelect(value),
       child: GtPill(
         // See GtTabPill: the container cannot animate into an infinite width.

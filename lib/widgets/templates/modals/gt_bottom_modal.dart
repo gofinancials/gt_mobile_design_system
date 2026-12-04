@@ -119,10 +119,8 @@ class _GtBottomModalState extends State<GtBottomModal>
 
   /// Creates the entrance controllers and starts them.
   void _initAnimation() {
-    _titleController = AnimationController(duration: 1.seconds, vsync: this)
-      ..forward();
-    _successController = AnimationController(duration: 1.seconds, vsync: this)
-      ..forward();
+    _titleController = AnimationController(duration: 1.seconds, vsync: this);
+    _successController = AnimationController(duration: 1.seconds, vsync: this);
 
     _titleSlide =
         Tween<Offset>(begin: const Offset(0.0, 0.05), end: Offset.zero).animate(
@@ -142,6 +140,23 @@ class _GtBottomModalState extends State<GtBottomModal>
     _successFade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _successController, curve: Curves.easeInOut),
     );
+  }
+
+  /// Whether the entrance has started.
+  bool _entered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Started here rather than in initState, which cannot read the
+    // MediaQuery, so the entrance already honours reduced motion.
+    final duration = context.motionDuration(1.seconds);
+    _titleController.duration = duration;
+    _successController.duration = duration;
+    if (_entered) return;
+    _entered = true;
+    _titleController.forward();
+    _successController.forward();
   }
 
   @override
@@ -215,10 +230,18 @@ class _GtBottomModalState extends State<GtBottomModal>
           namesRoute: true,
           explicitChildNodes: true,
           label: controller.title,
-          child: GtLiveRegion(
+          child: GtAnnouncement(
             // The modal animates between loading, success, and error without
             // any navigation happening, so nothing else would tell a screen
-            // reader user that the task finished.
+            // reader user that the task finished. Only the title and the
+            // outcome are spoken: a live region over the whole sheet would
+            // read every progress tick.
+            message: isLoading
+                ? controller.title
+                : [
+                    controller.title,
+                    controller.description,
+                  ].where((part) => part.hasValue).join('. '),
             child: Material(
               type: .transparency,
               // The same dismiss scrim as the static modal. While the task is
@@ -317,6 +340,9 @@ class _GtModalBody extends GtStatelessWidget {
         context.insets.symmetricDp(vertical: 18.px, horizontal: 16.px);
     final header = GtText(
       title.upper,
+      // The sheet's heading, read in its own case.
+      semanticsLabel: title,
+      headingLevel: 2,
       style: context.textStyles.button(),
       textAlign: TextAlign.center,
     );
@@ -334,61 +360,68 @@ class _GtModalBody extends GtStatelessWidget {
 
     return SafeArea(
       top: false,
-      child: GestureDetector(
-        onVerticalDragEnd: (details) {
-          if (details.velocity.pixelsPerSecond.dy < 0.0) return;
-          context.pop();
-        },
-        child: Container(
-          constraints: BoxConstraints(maxWidth: 500),
-          width: double.infinity,
-          margin: resolvedMargin,
-          padding: context.insets.symmetricDp(
-            horizontal: 52.px,
-            vertical: 8.px,
-          ),
-          decoration: BoxDecoration(
-            color: palette.bg.white,
-            borderRadius: context.borderRadius4Xl,
-          ),
-          child: SlideTransition(
-            position: titleSlide,
-            child: FadeTransition(
-              opacity: titleFade,
-              child: Column(
-                mainAxisSize: .min,
-                crossAxisAlignment: .center,
-                children: [
-                  const GtBottomModalHandle(),
-                  ?icon,
-                  const GtGap.yBase(),
-                  Flexible(
-                    child: Builder(
-                      builder: (_) {
-                        return SlideTransition(
-                          position: successSlide,
-                          child: FadeTransition(
-                            opacity: successFade,
-                            child: Column(
-                              mainAxisSize: .min,
-                              crossAxisAlignment: .center,
-                              children: [
-                                header,
-                                if (resolvedDescription.hasValue)
-                                  GtRichText(
-                                    resolvedDescription,
-                                    style: subStyle,
-                                    textAlign: TextAlign.center,
-                                  ),
-                              ],
+      // The drag is left out of the semantics tree: there it would offer
+      // scroll actions that close the sheet. A screen reader closes it with
+      // its dismiss gesture instead, such as the two-finger scrub on iOS.
+      child: Semantics(
+        onDismiss: context.pop,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onVerticalDragEnd: (details) {
+            if (details.velocity.pixelsPerSecond.dy < 0.0) return;
+            context.pop();
+          },
+          child: Container(
+            constraints: BoxConstraints(maxWidth: 500),
+            width: double.infinity,
+            margin: resolvedMargin,
+            padding: context.insets.symmetricDp(
+              horizontal: 52.px,
+              vertical: 8.px,
+            ),
+            decoration: BoxDecoration(
+              color: palette.bg.white,
+              borderRadius: context.borderRadius4Xl,
+            ),
+            child: SlideTransition(
+              position: titleSlide,
+              child: FadeTransition(
+                opacity: titleFade,
+                child: Column(
+                  mainAxisSize: .min,
+                  crossAxisAlignment: .center,
+                  children: [
+                    const GtBottomModalHandle(),
+                    ?icon,
+                    const GtGap.yBase(),
+                    Flexible(
+                      child: Builder(
+                        builder: (_) {
+                          return SlideTransition(
+                            position: successSlide,
+                            child: FadeTransition(
+                              opacity: successFade,
+                              child: Column(
+                                mainAxisSize: .min,
+                                crossAxisAlignment: .center,
+                                children: [
+                                  header,
+                                  if (resolvedDescription.hasValue)
+                                    GtRichText(
+                                      resolvedDescription,
+                                      style: subStyle,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                ],
+                              ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  const GtGap.ySectionSm(),
-                ],
+                    const GtGap.ySectionSm(),
+                  ],
+                ),
               ),
             ),
           ),
@@ -418,27 +451,34 @@ class _GtModalBodyWithChild extends GtStatelessWidget {
 
     return SafeArea(
       top: false,
-      child: GestureDetector(
-        onVerticalDragEnd: (details) {
-          if (details.velocity.pixelsPerSecond.dy < 0.0) return;
-          context.pop();
-        },
-        child: Container(
-          constraints: BoxConstraints(maxWidth: 500),
-          width: double.infinity,
-          margin: resolvedMargin,
-          padding: context.insets.symmetricDp(vertical: 8.px),
-          decoration: BoxDecoration(
-            color: palette.bg.white,
-            borderRadius: context.borderRadius4Xl,
-          ),
-          child: Column(
-            mainAxisSize: .min,
-            crossAxisAlignment: .center,
-            children: [
-              const GtBottomModalHandle(),
-              Flexible(child: child),
-            ],
+      // The drag is left out of the semantics tree: there it would offer
+      // scroll actions that close the sheet. A screen reader closes it with
+      // its dismiss gesture instead, such as the two-finger scrub on iOS.
+      child: Semantics(
+        onDismiss: context.pop,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onVerticalDragEnd: (details) {
+            if (details.velocity.pixelsPerSecond.dy < 0.0) return;
+            context.pop();
+          },
+          child: Container(
+            constraints: BoxConstraints(maxWidth: 500),
+            width: double.infinity,
+            margin: resolvedMargin,
+            padding: context.insets.symmetricDp(vertical: 8.px),
+            decoration: BoxDecoration(
+              color: palette.bg.white,
+              borderRadius: context.borderRadius4Xl,
+            ),
+            child: Column(
+              mainAxisSize: .min,
+              crossAxisAlignment: .center,
+              children: [
+                const GtBottomModalHandle(),
+                Flexible(child: child),
+              ],
+            ),
           ),
         ),
       ),

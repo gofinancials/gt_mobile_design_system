@@ -105,6 +105,9 @@ class GtReceiptDetailTile extends GtStatelessWidget {
 /// to convey in-flight work. When the status carries an `onPressed`, the pill
 /// is wrapped in a [GtInkWell].
 ///
+/// A screen reader reads the title in its own case, and speaks it again
+/// whenever the status changes while the pill is on screen.
+///
 /// Shared by [GtReceiptBody] and [GtConfirmationBody].
 class GtReceiptStatusPill extends GtStatelessWidget {
   /// The status, optional custom title and optional tap handler for the pill.
@@ -152,11 +155,30 @@ class GtReceiptStatusPill extends GtStatelessWidget {
       padding: padding,
     );
 
+    // A live region read in its own case, so a status that changes in place,
+    // such as processing to success, is spoken as it changes.
     if (status.onPressed != null) {
-      return GtInkWell(role: .button, onTap: status.onPressed, child: pill);
+      return MergeSemantics(
+        child: Semantics(
+          liveRegion: true,
+          child: GtInkWell(
+            role: .button,
+            semanticsLabel: text,
+            excludeDescendantSemantics: true,
+            onTap: status.onPressed,
+            child: pill,
+          ),
+        ),
+      );
     }
 
-    return pill;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: text,
+      excludeSemantics: true,
+      child: pill,
+    );
   }
 }
 

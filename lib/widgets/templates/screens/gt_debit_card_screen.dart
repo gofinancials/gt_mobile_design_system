@@ -168,6 +168,8 @@ class GtDebitCardScreen extends GtStatelessWidget {
                   children: [
                     GtText(
                       title.upper,
+                      semanticsLabel: title,
+                      headingLevel: 1,
                       textAlign: textAlign,
                       style: GtTextStyleOverrides.resolve(
                         titleStyle,

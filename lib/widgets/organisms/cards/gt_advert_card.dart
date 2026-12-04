@@ -57,6 +57,7 @@ class GtAdvertCard extends GtStatelessWidget {
     required this.onPressed,
     required this.onDismiss,
     this.dismissIconColor,
+    this.dismissSemanticsLabel,
     this.textColor,
     this.actionVariant = .white,
     this.actionTextColor,
@@ -113,6 +114,12 @@ class GtAdvertCard extends GtStatelessWidget {
   /// Called when the dismiss icon is tapped.
   final OnPressed onDismiss;
 
+  /// The name a screen reader announces for the dismiss icon.
+  ///
+  /// Defaults to [MaterialLocalizations.closeButtonTooltip], which the app
+  /// localises, as in "Close".
+  final String? dismissSemanticsLabel;
+
   @override
   Widget build(BuildContext context) {
     final iconColor = context.palette.staticColors.white;
@@ -130,16 +137,20 @@ class GtAdvertCard extends GtStatelessWidget {
         children: [
           Align(
             alignment: .topRight,
-            child: GtInkWell(
-              role: .button,
-              onTap: onDismiss,
-              child: Transform.scale(
-                alignment: .centerRight,
-                scale: 1.2,
-                child: GtIcon.withColor(
-                  GtIcons.xmark,
-                  color: dismissIconColor ?? iconColor,
-                  size: context.dp(16.px),
+            child: GtTapTarget(
+              child: GtInkWell(
+                role: .button,
+                semanticsLabel:
+                    dismissSemanticsLabel ?? GtA11yStrings.close(context),
+                onTap: onDismiss,
+                child: Transform.scale(
+                  alignment: .centerRight,
+                  scale: 1.2,
+                  child: GtIcon.withColor(
+                    GtIcons.xmark,
+                    color: dismissIconColor ?? iconColor,
+                    size: context.dp(16.px),
+                  ),
                 ),
               ),
             ),
@@ -164,6 +175,7 @@ class GtAdvertCard extends GtStatelessWidget {
                   ),
                   GtText(
                     title.upper,
+                    semanticsLabel: title,
                     textAlign: .center,
                     maxLines: 1,
                     overflow: .ellipsis,
@@ -227,9 +239,15 @@ class GtAdvertCard extends GtStatelessWidget {
 /// By default, the cards are separated by [context.spacingBase] (8px).
 /// This spacing can be customized using the [spacing] parameter.
 class GtAdvertCardCarousel extends GtStatelessWidget {
+  /// Creates a [GtAdvertCardCarousel].
   const GtAdvertCardCarousel({super.key, required this.children, this.spacing});
 
+  /// The cards to scroll through, in order.
   final List<GtAdvertCard> children;
+
+  /// The gap between cards in logical pixels.
+  ///
+  /// Null falls back to [BuildContext.spacingBase].
   final double? spacing;
 
   @override

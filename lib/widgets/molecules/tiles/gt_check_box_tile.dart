@@ -123,6 +123,9 @@ class GtCheckBoxTile<T> extends GtStatelessWidget {
         if (disabled) return;
         onChanged(value);
       },
+      semanticRole: .checkbox,
+      isChecked: isActive,
+      isEnabled: !disabled,
       padding: padding,
       title,
       subtitle: subtitle,

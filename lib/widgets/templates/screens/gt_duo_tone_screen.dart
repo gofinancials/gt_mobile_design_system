@@ -139,6 +139,8 @@ class GtDuotoneScreen extends GtStatelessWidget {
                 children: [
                   GtText(
                     title.upper,
+                    semanticsLabel: title,
+                    headingLevel: 1,
                     style: GtTextStyleOverrides.resolve(
                       titleStyle,
                       context.textStyles.h4(),

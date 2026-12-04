@@ -106,6 +106,9 @@ class GtRadioTile<T> extends GtStatelessWidget {
         if (disabled) return;
         onChanged(value);
       },
+      semanticRole: .radio,
+      isChecked: condition ?? value == groupValue,
+      isEnabled: !disabled,
       padding: padding,
       title,
       subtitle: subtitle,

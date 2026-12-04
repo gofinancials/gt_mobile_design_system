@@ -33,6 +33,13 @@ class GtReceiptBody extends GtStatelessWidget {
   /// The formatted amount, such as "250,000.00".
   final String amount;
 
+  /// How a screen reader reads [amount], already localised, such as
+  /// "250,000 naira".
+  ///
+  /// Null reads [amount] as drawn. Supply it where the drawn amount leaves
+  /// something out, such as its currency, or where it is masked.
+  final String? amountSemanticsLabel;
+
   /// The message, category and detail rows beneath the participants.
   final GtReceiptDetails details;
 
@@ -48,6 +55,7 @@ class GtReceiptBody extends GtStatelessWidget {
     required this.from,
     required this.to,
     required this.amount,
+    this.amountSemanticsLabel,
     required this.status,
     required this.details,
     this.footer,
@@ -80,6 +88,7 @@ class GtReceiptBody extends GtStatelessWidget {
             alignment: .centerLeft,
             child: GtText(
               amount,
+              semanticsLabel: amountSemanticsLabel,
               style: context.textStyles.h3(heightPx: 40),
               key: const Key('receipt-amount'),
             ),

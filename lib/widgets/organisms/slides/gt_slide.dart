@@ -38,6 +38,7 @@ class GtWelcomeSlide extends GtStatelessWidget {
           const GtGap.ySectionXl(),
           GtText(
             slide.title.upper,
+            semanticsLabel: slide.title,
             style: context.textStyles.h4(color: slide.textColor),
             textAlign: .center,
             maxLines: 1,

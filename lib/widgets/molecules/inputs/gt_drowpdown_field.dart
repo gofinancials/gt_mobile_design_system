@@ -215,18 +215,13 @@ class _GtDropdownFieldState<T> extends State<GtDropdownField<T>>
 
   @override
   Widget build(BuildContext context) {
-    return GtInkWell(
-      role: .button,
-      semanticsLabel: widget.dropdownSemanticLabel,
-      borderRadius: context.borderRadiusXl,
-      hapticFeedbackType: .medium,
-      onTap: _showSheet,
-      onFocusChange: (value) {
-        if (!value) return;
-        _showSheet();
-      },
+    // One stop, named by the label and reading the chosen value, rather than
+    // a button holding a read-only text field.
+    return ListenableBuilder(
+      listenable: controller.controller,
       child: IgnorePointer(
         child: GtTextField(
+          excludeInputSemantics: true,
           autovalidateMode: widget.autovalidateMode,
           decoration: widget.decoration,
           isEnabled: widget.isEnabled,
@@ -243,6 +238,28 @@ class _GtDropdownFieldState<T> extends State<GtDropdownField<T>>
           suffix: widget.suffix,
         ),
       ),
+      builder: (context, child) {
+        final value = controller.controller.text;
+        return GtInkWell(
+          isEnabled: widget.isEnabled,
+          semanticsLabel: [
+            widget.dropdownSemanticLabel ??
+                widget.label ??
+                widget.hintText ??
+                GtA11yStrings.showMenu(context),
+            if (value.isNotEmpty) value,
+          ].join(', '),
+          role: .button,
+          borderRadius: context.borderRadiusXl,
+          hapticFeedbackType: .medium,
+          onTap: _showSheet,
+          onFocusChange: (value) {
+            if (!value) return;
+            _showSheet();
+          },
+          child: child,
+        );
+      },
     );
   }
 }

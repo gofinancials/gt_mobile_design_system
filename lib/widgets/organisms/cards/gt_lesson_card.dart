@@ -136,6 +136,9 @@ class GtLessonCard extends GtStatelessWidget {
       // progress fill; the bar animates to its new value on its own.
       key: ValueKey(('gt-lesson-card', title)),
       onPressed: context.scrollIntoViewNow,
+      // Scrolling into view is a touch convenience; a screen reader scrolls
+      // to whatever it focuses, and the inner card is the real button.
+      excludeTapFromSemantics: true,
       constraints: BoxConstraints(maxWidth: context.fractionalShortest(.55)),
       color: backgroundColor ?? context.palette.bg.white,
       padding: .zero,
@@ -187,6 +190,7 @@ class GtLessonCard extends GtStatelessWidget {
                   ],
                   GtText(
                     title.upper,
+                    semanticsLabel: title,
                     style: GtTextStyleOverrides.resolve(
                       titleStyle,
                       context.textStyles.button(),

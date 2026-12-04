@@ -16,6 +16,7 @@ dependencies:
   cupertino_icons: ^1.0.2
   cached_network_image: ^3.3.0
   flutter_cache_manager: ^3.4.1
+  easy_localization: ^3.0.8
   gt_mobile_foundation:
     git:
       url: https://github.com/gofinancials/gt_mobile_foundation.git

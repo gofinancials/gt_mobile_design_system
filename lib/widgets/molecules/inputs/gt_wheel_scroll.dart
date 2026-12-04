@@ -166,7 +166,12 @@ class _GtWheelScrollState<T> extends State<GtWheelScroll<T>> {
   }
 
   /// Scrolls the wheel by [step] items, for screen reader gestures.
+  ///
+  /// Jumps instead of animating when the platform asks for reduced motion.
   void _scrollBy(int step) {
+    if (context.reduceMotion) {
+      return _controller.jumpToItem(_selectedIndex + step);
+    }
     _controller.animateToItem(
       _selectedIndex + step,
       duration: GtMotion.normal,

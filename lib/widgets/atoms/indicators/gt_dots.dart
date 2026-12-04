@@ -24,11 +24,11 @@ class GtDots extends StatelessWidget {
   ///
   /// The dots themselves carry no text, so without this the whole indicator is
   /// invisible to a screen reader and the user has no way to tell how many
-  /// pages there are or which one they are on. Supply something like
-  /// "Page 2 of 5".
+  /// pages there are or which one they are on.
   ///
-  /// No default is provided deliberately: the design system has no dictionary
-  /// of its own, and a missing translation key would be spoken aloud verbatim.
+  /// Defaults to [GtA11yStrings.slidePosition], such as "Slide 2 of 5", which
+  /// a host app translates under `a11ySlidePosition`. Supply your own where
+  /// the dots count something else, such as "Card 2 of 5".
   final String? semanticsLabel;
 
   /// The most dots drawn at once, or null to draw one for every page.
@@ -106,10 +106,12 @@ class GtDots extends StatelessWidget {
 
     return RepaintBoundary(
       child: GtSemantics(
-        label: semanticsLabel,
+        label:
+            semanticsLabel ??
+            GtA11yStrings.slidePosition(activeIndex! + 1, length),
         // The individual dots are decoration; the label carries the position.
-        excludeDescendants: semanticsLabel != null,
-        container: semanticsLabel != null,
+        excludeDescendants: true,
+        container: true,
         child: child,
       ),
     );
@@ -223,10 +225,12 @@ class GtScaledDots extends StatelessWidget {
 
     return RepaintBoundary(
       child: GtSemantics(
-        label: semanticsLabel,
+        label:
+            semanticsLabel ??
+            GtA11yStrings.slidePosition(activeIndex! + 1, length),
         // The individual dots are decoration; the label carries the position.
-        excludeDescendants: semanticsLabel != null,
-        container: semanticsLabel != null,
+        excludeDescendants: true,
+        container: true,
         child: child,
       ),
     );
@@ -303,7 +307,7 @@ class _DotWindow extends StatelessWidget {
         height: height,
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: first.toDouble()),
-          duration: 300.milliseconds,
+          duration: context.motionDuration(300.milliseconds),
           curve: Curves.easeIn,
           builder: (context, offset, child) {
             return Transform.translate(
@@ -351,7 +355,7 @@ class _Dot extends StatelessWidget {
     final color = active ? colorActive : colorInActive;
 
     Widget dot = AnimatedContainer(
-      duration: 300.milliseconds,
+      duration: context.motionDuration(300.milliseconds),
       curve: Curves.easeIn,
       height: size ?? context.dp(8.px),
       width: size ?? context.dp(8.px),
@@ -383,6 +387,20 @@ class GtInputDots extends StatelessWidget {
   /// Whether the dots should be filled with color when inactive, or just outlined.
   final bool filled;
 
+  /// What the dots are for, such as "Transaction PIN", already localised.
+  ///
+  /// A screen reader reads it before how many digits are entered, as in
+  /// "Transaction PIN, 3 of 6 digits entered". Leave it null to read the
+  /// count alone.
+  final String? semanticsLabel;
+
+  /// Whether a screen reader speaks the count each time it changes.
+  ///
+  /// The dots are usually filled from a keypad, where focus stays on the
+  /// keys, so without this the count would only be heard by moving to the
+  /// dots. Defaults to true.
+  final bool announceChanges;
+
   /// Creates a new [GtInputDot] indicator.
   const GtInputDots({
     this.maxLength = 4,
@@ -390,6 +408,8 @@ class GtInputDots extends StatelessWidget {
     this.inactiveColor,
     this.filled = false,
     this.color,
+    this.semanticsLabel,
+    this.announceChanges = true,
     super.key,
   });
 
@@ -406,14 +426,26 @@ class GtInputDots extends StatelessWidget {
       return _InputDot(isActive, color: color, filled: filled);
     });
     final spacing = context.dp(context.spacing.base.px);
+    final count = GtA11yStrings.digitsEntered(
+      inputValue.length.clamp(0, maxLength),
+      maxLength,
+    );
 
-    return RepaintBoundary(
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: spacing,
-        runSpacing: spacing,
-        children: children,
+    // The count goes in the label rather than the value, as live regions
+    // only speak when their label changes.
+    return Semantics(
+      container: true,
+      liveRegion: announceChanges ? true : null,
+      label: [?semanticsLabel, count].join(', '),
+      excludeSemantics: true,
+      child: RepaintBoundary(
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: spacing,
+          runSpacing: spacing,
+          children: children,
+        ),
       ),
     );
   }
@@ -441,7 +473,7 @@ class _InputDot extends StatelessWidget {
     final size = 24 * (active ? 1.1 : 1);
 
     Widget dot = AnimatedContainer(
-      duration: 300.milliseconds,
+      duration: context.motionDuration(300.milliseconds),
       curve: Curves.easeIn,
       height: context.dp(size.px),
       width: context.dp(size.px),

@@ -243,6 +243,7 @@ class GtStatListTile extends GtStatelessWidget {
             Expanded(
               child: GtText(
                 title.upper,
+                semanticsLabel: title,
                 style: GtTextStyleOverrides.resolve(
                   titleStyle,
                   defaultTitleStyle,
@@ -469,6 +470,11 @@ class GtCopyTile extends GtStatelessWidget {
   /// Defaults to [CrossAxisAlignment.center].
   final CrossAxisAlignment crossAxisAlignment;
 
+  /// Additional accessibility guidance for the copy action.
+  ///
+  /// Defaults to "Copy", so a screen reader says what tapping the tile does.
+  final String? semanticHint;
+
   /// Creates a [GtCopyTile] for easy data copying.
   const GtCopyTile(
     this.label, {
@@ -480,6 +486,7 @@ class GtCopyTile extends GtStatelessWidget {
     this.copyIconVariant,
     this.copyIconSize,
     this.crossAxisAlignment = .center,
+    this.semanticHint,
   });
 
   @override
@@ -490,6 +497,7 @@ class GtCopyTile extends GtStatelessWidget {
     return GtInkWell(
       role: .button,
       borderRadius: .zero,
+      semanticHint: semanticHint ?? GtA11yStrings.copy,
       onTap: () {
         context.copyText(value);
       },
@@ -601,6 +609,11 @@ class GtStackedCopyTile extends GtStatelessWidget {
   /// Defaults to [CrossAxisAlignment.start].
   final MainAxisAlignment columnMainAxisAlignment;
 
+  /// Additional accessibility guidance for the copy action.
+  ///
+  /// Defaults to "Copy", so a screen reader says what tapping the tile does.
+  final String? semanticHint;
+
   /// Creates a [GtStackedCopyTile] for easy data copying.
   const GtStackedCopyTile(
     this.label, {
@@ -618,6 +631,7 @@ class GtStackedCopyTile extends GtStatelessWidget {
     this.copyIconSize,
     this.rowCrossAxisAlignment = .start,
     this.columnMainAxisAlignment = .start,
+    this.semanticHint,
   });
 
   @override
@@ -635,6 +649,7 @@ class GtStackedCopyTile extends GtStatelessWidget {
     return GtInkWell(
       role: .button,
       borderRadius: .zero,
+      semanticHint: semanticHint ?? GtA11yStrings.copy,
       onTap: () {
         context.copyText(value);
       },
@@ -874,11 +889,15 @@ class GtDoubleColumnListTile extends GtStatelessWidget {
       valueStyle = valueStyle.copyWith(color: palette.soft);
     }
 
-    Widget labelChild = GtText(
-      label,
-      style: labelStyle,
-      maxLines: labelMaxLines,
-      overflow: .ellipsis,
+    // The label and value are read together, as one stop, through the
+    // Semantics wrapping the row below.
+    Widget labelChild = ExcludeSemantics(
+      child: GtText(
+        label,
+        style: labelStyle,
+        maxLines: labelMaxLines,
+        overflow: .ellipsis,
+      ),
     );
 
     if (labelSuffix != null) {
@@ -886,7 +905,7 @@ class GtDoubleColumnListTile extends GtStatelessWidget {
         spacing: context.spacingSm,
         children: [
           Flexible(child: labelChild),
-          labelSuffix!,
+          _ownNode(labelSuffix!),
         ],
       );
     }
@@ -903,18 +922,20 @@ class GtDoubleColumnListTile extends GtStatelessWidget {
       mainAxisSize: .min,
       spacing: valueSpacing ?? context.spacingBase,
       children: [
-        ?valuePrefix,
+        if (valuePrefix case final prefix?) _ownNode(prefix),
         Flexible(
-          child: GtText(
-            value,
-            style: valueStyle,
-            textAlign: TextAlign.end,
-            overflow: overflow,
-            maxLines: valueMaxLines,
-            middleEllipsis: valueMiddleEllipsis,
+          child: ExcludeSemantics(
+            child: GtText(
+              value,
+              style: valueStyle,
+              textAlign: TextAlign.end,
+              overflow: overflow,
+              maxLines: valueMaxLines,
+              middleEllipsis: valueMiddleEllipsis,
+            ),
           ),
         ),
-        ?valueSuffix,
+        if (valueSuffix case final suffix?) _ownNode(suffix),
       ],
     );
 
@@ -940,7 +961,15 @@ class GtDoubleColumnListTile extends GtStatelessWidget {
       row = Padding(padding: padding!, child: row);
     }
 
-    return row;
+    // One stop reading "Reference, TRX24" rather than two. Not a container,
+    // so inside a tappable row the reading lands on the row's own button.
+    return Semantics(label: label, value: value, child: row);
+  }
+
+  /// Keeps [child], such as an info button beside the label, a stop of its
+  /// own rather than merged into the row's reading.
+  static Widget _ownNode(Widget child) {
+    return Semantics(container: true, child: child);
   }
 }
 

@@ -261,6 +261,7 @@ class _GtPhotoWelcomeSlideText extends GtStatelessWidget {
         children: [
           GtText(
             slide.title,
+            headingLevel: 1,
             style: context.textStyles.welcomeHeadline(color: titleColor),
             textAlign: slide.textAlign,
           ),

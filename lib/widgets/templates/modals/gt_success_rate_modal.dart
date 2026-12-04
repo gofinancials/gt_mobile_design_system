@@ -59,6 +59,11 @@ class GtSuccessRateModal extends GtStatelessWidget {
   /// If null, defaults to [GtIcons.refresh].
   final IconData? refreshIcon;
 
+  /// The name a screen reader announces for the refresh button.
+  ///
+  /// Defaults to [MaterialLocalizations.refreshIndicatorSemanticLabel], "Refresh".
+  final String? refreshSemanticsLabel;
+
   /// Creates a [GtSuccessRateModal].
   const GtSuccessRateModal({
     super.key,
@@ -66,6 +71,7 @@ class GtSuccessRateModal extends GtStatelessWidget {
     this.title,
     this.onRefresh,
     this.refreshIcon,
+    this.refreshSemanticsLabel,
   });
 
   @override
@@ -76,6 +82,7 @@ class GtSuccessRateModal extends GtStatelessWidget {
       leading = GtIconButton(
         icon: refreshIcon ?? GtIcons.refreshSolid,
         onPressed: onRefresh!,
+        semanticLabel: refreshSemanticsLabel ?? GtA11yStrings.refresh(context),
         contentPadding: .zero,
         iconColor: context.palette.icon.strong,
         color: context.palette.staticColors.transparent,

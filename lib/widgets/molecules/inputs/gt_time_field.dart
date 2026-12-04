@@ -232,16 +232,13 @@ class _GtTimeFieldState extends State<GtTimeField> with GtBottomSheetMixin {
 
   @override
   Widget build(BuildContext context) {
-    return GtInkWell(
-      role: .button,
-      borderRadius: context.borderRadiusXl,
-      onTap: () {
-        if (!widget.isEnabled) return;
-        context.resetFocus();
-        _showPicker();
-      },
+    // One stop, named by the label and reading the chosen value, rather than
+    // a button holding a read-only text field.
+    return ListenableBuilder(
+      listenable: _localCtrl.controller,
       child: IgnorePointer(
         child: GtTextField(
+          excludeInputSemantics: true,
           autovalidateMode: widget.autovalidateMode,
           isEnabled: widget.isEnabled,
           decoration: widget.decoration,
@@ -257,6 +254,26 @@ class _GtTimeFieldState extends State<GtTimeField> with GtBottomSheetMixin {
           suffix: widget.suffix ?? GtIcon(GtIcons.clock),
         ),
       ),
+      builder: (context, child) {
+        final value = _localCtrl.controller.text;
+        return GtInkWell(
+          isEnabled: widget.isEnabled,
+          semanticsLabel: [
+            widget.label ??
+                widget.hintText ??
+                GtA11yStrings.selectTime(context),
+            if (value.isNotEmpty) value,
+          ].join(', '),
+          role: .button,
+          borderRadius: context.borderRadiusXl,
+          onTap: () {
+            if (!widget.isEnabled) return;
+            context.resetFocus();
+            _showPicker();
+          },
+          child: child,
+        );
+      },
     );
   }
 }

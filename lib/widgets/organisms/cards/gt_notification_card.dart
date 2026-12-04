@@ -138,6 +138,7 @@ class GtNotificationCard extends GtStatelessWidget {
               children: [
                 GtText(
                   title.upper,
+                  semanticsLabel: title,
                   style: GtTextStyleOverrides.resolve(
                     titleStyle,
                     context.textStyles.buttonS(),

@@ -56,9 +56,11 @@ class GtOnboardingSlideData {
   /// An optional image that covers the content area.
   final AppImageData? contentImage;
 
-  /// An optional background image that covers the slide.
+  /// An optional width for [contentImage], in logical pixels.
   final double? contentImageWidth;
 
+  /// An optional widget placed between the [contentImage] and the [title],
+  /// typically a gap that sets the image apart from the heading.
   final Widget? contentImageSpacer;
 
   /// The color of the text (both [title] and [subtitle]).
@@ -273,6 +275,13 @@ class GtLessonSlideData extends AppEquatable {
   /// Optional alignment for the media content.
   final double? imageSize;
 
+  /// What an image slide's picture shows, already localised, for a screen
+  /// reader.
+  ///
+  /// Null treats the picture as decoration, which suits one that only
+  /// illustrates the header beside it. Ignored on other slides.
+  final String? imageSemanticsLabel;
+
   /// Creates a [GtLessonSlideData] instance.
   const GtLessonSlideData({
     required this.title,
@@ -286,6 +295,7 @@ class GtLessonSlideData extends AppEquatable {
     this.imageSize,
     this.foregroundColor,
     this.contentColor,
+    this.imageSemanticsLabel,
   });
 
   /// Creates a slide that primarily displays an image.
@@ -299,6 +309,7 @@ class GtLessonSlideData extends AppEquatable {
     this.imageSize = 240,
     this.foregroundColor,
     this.contentColor,
+    this.imageSemanticsLabel,
   }) : slideType = .image,
        imageAlignment = alignment,
        media = data,
@@ -317,7 +328,8 @@ class GtLessonSlideData extends AppEquatable {
        media = null,
        imageSize = null,
        imageAlignment = null,
-       text = data;
+       text = data,
+       imageSemanticsLabel = null;
 
   /// Creates a slide that primarily displays text.
   const GtLessonSlideData.withHeader({
@@ -332,7 +344,8 @@ class GtLessonSlideData extends AppEquatable {
        header = data,
        imageSize = null,
        imageAlignment = null,
-       text = null;
+       text = null,
+       imageSemanticsLabel = null;
 
   /// Creates a slide that displays audio or video media.
   const GtLessonSlideData.withAV({
@@ -347,7 +360,8 @@ class GtLessonSlideData extends AppEquatable {
        slideType = .audioVisual,
        imageAlignment = null,
        imageSize = null,
-       text = null;
+       text = null,
+       imageSemanticsLabel = null;
 
   /// Calculates the display duration of the slide based on its content.
   ///
@@ -401,6 +415,7 @@ class GtLessonSlideData extends AppEquatable {
     imageAlignment,
     foregroundColor,
     contentColor,
+    imageSemanticsLabel,
   ];
 }
 
@@ -427,8 +442,14 @@ extension MediaPlayStreamDataExtension on MediaPlayStreamData {
 /// This controller handles automatic progression between slides, media initialization,
 /// animation controllers for timed slides, and pausing/resuming based on user interactions.
 final class GtLessonslideController extends ChangeNotifier {
+  /// The index of the active slide, behind [currentIndex].
   int _currentIndex = 0;
+
+  /// The media loaded for the active audio-visual slide, behind [mediaSource].
   MediaSource? _mediaSource;
+
+  /// The player of [_mediaSource], created by [_initialisePlayer] and released
+  /// by [reset].
   AppMediaPlayer? _mediaPlayer;
 
   /// The list of slides to display.
@@ -441,13 +462,22 @@ final class GtLessonslideController extends ChangeNotifier {
   /// [attachProgress]). Owning it here would outlive that widget's ticker and
   /// trip `TickerProviderStateMixin`'s active-ticker assertion on teardown.
   AnimationController? _animationController;
+
+  /// Listens to the player's events, advancing the slide once the media plays
+  /// through.
   StreamSubscription<MediaPlayStreamData>? _streamSubscription;
+
+  /// Rebroadcasts the player's events, behind [streamController].
   StreamController<MediaPlayStreamData>? _streamController;
 
   /// Optional callback invoked when the user tries to advance past the final slide.
   VoidCallback? onStoryCompleted;
 
+  /// How many times [reset] has run, so a media load that outlives one can tell
+  /// it is stale and abort.
   int _generation = 0;
+
+  /// Whether [dispose] has run, after which the controller no longer notifies.
   bool _disposed = false;
 
   /// Creates a new [GtLessonslideController] with an optional initial list of [slides].
@@ -475,6 +505,8 @@ final class GtLessonslideController extends ChangeNotifier {
   /// Navigates to the next slide.
   void next() => currentIndex = _currentIndex + 1;
 
+  /// Moves to the slide at [index], under the same rules as setting
+  /// [currentIndex].
   void jumpTo(int index) => currentIndex = index;
 
   /// Sets the current slide index.
@@ -540,6 +572,9 @@ final class GtLessonslideController extends ChangeNotifier {
     _mediaPlayer?.toggleMute();
   }
 
+  /// Advances to the next slide when the active slide's progress completes.
+  ///
+  /// A completion that lands mid-build is deferred to the end of the frame.
   void _statusListener(AnimationStatus status) {
     if (status != .completed) return;
 
@@ -603,6 +638,10 @@ final class GtLessonslideController extends ChangeNotifier {
     }
   }
 
+  /// Creates the player for the current audio-visual slide and follows it.
+  ///
+  /// Abandons the load if the slide changed or the controller was disposed
+  /// meanwhile, and advances to the next slide once the media plays through.
   Future<void> _initialisePlayer() async {
     if (currentSlide.media is! AppAvData) return;
 

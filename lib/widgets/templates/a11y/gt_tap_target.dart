@@ -29,6 +29,14 @@ import 'package:flutter/rendering.dart';
 /// Adjacent expanded targets can also overlap, in which case the first one
 /// visited during hit testing wins. Keep spacing between small controls at or
 /// above [minSize] where taps must stay unambiguous.
+///
+/// ## Semantics
+///
+/// Screen readers and accessibility scanners judge a control's size by its
+/// semantics bounds, not its hit area. So this widget also reports the
+/// expanded region as the bounds of [child]'s semantics, merging them into
+/// one node. Wrap a single control, as a [GtTapTarget] around several would
+/// read them as one.
 class GtTapTarget extends SingleChildRenderObjectWidget {
   /// The platform-recommended minimum interactive dimension.
   static const Size defaultMinSize = Size(44, 44);
@@ -71,6 +79,7 @@ class GtTapTarget extends SingleChildRenderObjectWidget {
 /// This is a proxy box: it reports the child's own size to the layout system
 /// and only overrides hit testing.
 class GtRenderTapTarget extends RenderProxyBox {
+  /// The minimum size of the touch-responsive region, behind [minSize].
   Size _minSize;
 
   /// Creates a [GtRenderTapTarget].
@@ -81,6 +90,7 @@ class GtRenderTapTarget extends RenderProxyBox {
   /// The minimum size of the touch-responsive region.
   Size get minSize => _minSize;
 
+  /// Sets the minimum size of the touch-responsive region.
   set minSize(Size value) {
     if (_minSize == value) return;
     _minSize = value;
@@ -93,6 +103,19 @@ class GtRenderTapTarget extends RenderProxyBox {
       width: math.max(size.width, _minSize.width),
       height: math.max(size.height, _minSize.height),
     );
+  }
+
+  @override
+  Rect get semanticBounds => hitRect;
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    // The child's node merges into this one, whose bounds are the expanded
+    // hit area, so the reported size matches what responds to touch.
+    config
+      ..isSemanticBoundary = true
+      ..isMergingSemanticsOfDescendants = true;
   }
 
   @override

@@ -53,6 +53,9 @@ class GtSectionHeader extends GtStatelessWidget {
 
     Widget child = GtText(
       casedTitle,
+      // A heading within the screen, read in its own case.
+      semanticsLabel: casedTitle == title ? null : title,
+      headingLevel: 2,
       style: GtTextStyleOverrides.resolve(
         style,
         context.textStyles.buttonS(),

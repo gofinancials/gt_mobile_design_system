@@ -131,6 +131,21 @@ class GtViewStateWidget extends GtStatelessWidget {
   /// The alignment of the call-to-action button.
   final AlignmentGeometry? actionAlignment;
 
+  /// The heading level a screen reader gives the title, from 1 to 6.
+  ///
+  /// Defaults to 2: the state usually sits under a screen or sheet title.
+  /// Null reads the title as plain text.
+  final int? titleHeadingLevel;
+
+  /// Whether a screen reader speaks the title and description as soon as the
+  /// state is shown.
+  ///
+  /// Turn it on where the state replaces content in place, such as a list
+  /// that comes back empty or a load that fails, so the change is heard
+  /// without hunting for it. Leave it off on a screen or sheet of its own,
+  /// which a screen reader already reads as it opens. Defaults to false.
+  final bool announceOnShow;
+
   /// Creates a [GtViewStateWidget].
   const GtViewStateWidget({
     super.key,
@@ -153,6 +168,8 @@ class GtViewStateWidget extends GtStatelessWidget {
     this.actionLeading,
     this.titleCase = .upper,
     this.titleMaxLines = 2,
+    this.titleHeadingLevel = 2,
+    this.announceOnShow = false,
   }) : assert(
          titleMaxLines == null || titleMaxLines > 0,
          'titleMaxLines must be positive',
@@ -177,7 +194,7 @@ class GtViewStateWidget extends GtStatelessWidget {
       .none => title,
     };
 
-    return Align(
+    Widget view = Align(
       alignment: alignment,
       child: Column(
         mainAxisSize: .min,
@@ -200,6 +217,9 @@ class GtViewStateWidget extends GtStatelessWidget {
           ],
           GtText(
             casedTitle,
+            // Read in its own case; capitals can be spelt out.
+            semanticsLabel: casedTitle == title ? null : title,
+            headingLevel: titleHeadingLevel,
             style: titleStyle ?? context.textStyles.h6(),
             textAlign: .center,
             maxLines: titleMaxLines,
@@ -228,5 +248,27 @@ class GtViewStateWidget extends GtStatelessWidget {
         ],
       ),
     );
+
+    if (announceOnShow) {
+      view = GtAnnouncement(
+        message: [title, ?_plain(description)].join('. '),
+        child: view,
+      );
+    }
+
+    return view;
   }
+}
+
+/// [markup] without the styling tags [GtRichText] reads, so a screen reader
+/// does not speak them.
+String? _plain(String? markup) {
+  if (markup == null) return null;
+  return markup
+      .replaceAll(RegExp(r'<[^>]*>'), '')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&apos;', "'")
+      .replaceAll('&amp;', '&');
 }

@@ -176,7 +176,9 @@ class GtAndroidBottomNavigationBar extends GtStatelessWidget {
                         // so the user cannot hear which section they are in.
                         role: .tab,
                         isSelected: currentIndex == i,
-                        semanticsLabel: item.label,
+                        semanticsLabel:
+                            '${item.label}\n'
+                            '${GtA11yStrings.tabPosition(context, i, items.length)}',
                         excludeDescendantSemantics: true,
                         onTap: () => onIndexChanged(i),
                         child: Padding(
@@ -198,6 +200,7 @@ class GtAndroidBottomNavigationBar extends GtStatelessWidget {
                               ),
                               GtText(
                                 item.label.upper,
+                                semanticsLabel: item.label,
                                 maxLines: 1,
                                 style: context.textStyles.navBarLabel(
                                   isAndroid: true,
@@ -448,6 +451,8 @@ class _GtBottomNavigationTabs extends GtStatelessWidget {
                   Expanded(
                     child: _GtBottomNavigationTab(
                       item: item,
+                      index: i,
+                      count: items.length,
                       selected: i == currentIndex,
                       iconSize: iconSize,
                       insetX: tabInsetX,
@@ -542,9 +547,17 @@ class _GtBottomNavigationTab extends GtStatelessWidget {
   /// Whether the icon change should animate.
   final bool enableSelectionAnimation;
 
+  /// This tab's place in the bar, counted from 0.
+  final int index;
+
+  /// How many tabs the bar holds.
+  final int count;
+
   /// Creates a [_GtBottomNavigationTab].
   const _GtBottomNavigationTab({
     required this.item,
+    required this.index,
+    required this.count,
     required this.selected,
     required this.iconSize,
     required this.insetX,
@@ -573,7 +586,9 @@ class _GtBottomNavigationTab extends GtStatelessWidget {
       // was unreachable by screen readers, keyboards, and switch control.
       role: .tab,
       isSelected: selected,
-      semanticsLabel: item.label,
+      semanticsLabel:
+          '${item.label}\n'
+          '${GtA11yStrings.tabPosition(context, index, count)}',
       excludeDescendantSemantics: true,
       onTap: () => onTap(),
       child: Padding(

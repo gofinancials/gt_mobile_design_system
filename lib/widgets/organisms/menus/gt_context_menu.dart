@@ -15,6 +15,9 @@ class GtContextMenu<T> extends GtStatefulWidget {
   final Widget anchor;
 
   /// An optional tooltip message displayed when hovering or long-pressing the anchor.
+  ///
+  /// It is also the name a screen reader announces for the anchor. Defaults
+  /// to [MaterialLocalizations.showMenuTooltip], "Show menu".
   final String? tooltip;
 
   /// An optional focus node to control the focus state of the menu.
@@ -78,15 +81,41 @@ class _GtContextMenuState<T> extends State<GtContextMenu<T>> {
       controller: _menuController,
       childFocusNode: _focusNode,
       alignmentOffset: Offset(0, 8),
-      builder: (context, controller, child) {
-        final isOpened = controller.isOpen;
-        if (isOpened) {
+      builder: (context, controller, _) {
+        final name = widget.tooltip ?? GtA11yStrings.showMenu(context);
+        final anchor = Tooltip(
+          message: name,
+          // The anchor carries the name as its label instead, which every
+          // screen reader reads as the button's name.
+          excludeFromSemantics: true,
+          textStyle: context.textStyles.body2Xs(
+            color: context.palette.text.white,
+          ),
+          decoration: BoxDecoration(
+            color: context.palette.bg.strong,
+            borderRadius: context.borderRadiusSm,
+          ),
+          padding: context.insets.allDp(6.px),
+          child: GtTapTarget(
+            child: GtInkWell(
+              // A disclosure, so a screen reader says whether the menu is
+              // open.
+              role: .disclosure,
+              isExpanded: controller.isOpen,
+              semanticsLabel: name,
+              borderRadius: context.borderRadiusSm,
+              onTap: _toggle,
+              child: widget.anchor,
+            ),
+          ),
+        );
+        if (controller.isOpen) {
           return BackdropFilter(
             filter: context.backdropFilters.contextMenuBlur(),
-            child: child,
+            child: anchor,
           );
         }
-        return child!;
+        return anchor;
       },
       style: MenuStyle(
         visualDensity: .adaptivePlatformDensity,
@@ -111,23 +140,6 @@ class _GtContextMenuState<T> extends State<GtContextMenu<T>> {
         for (final item in widget.items)
           GtContextMenuTile(item: item, subAction: _menuController.close),
       ],
-      child: Tooltip(
-        message: widget.tooltip ?? "Gt Context Menu",
-        textStyle: context.textStyles.body2Xs(
-          color: context.palette.text.white,
-        ),
-        decoration: BoxDecoration(
-          color: context.palette.bg.strong,
-          borderRadius: context.borderRadiusSm,
-        ),
-        padding: context.insets.allDp(6.px),
-        child: GtInkWell(
-          role: .button,
-          borderRadius: context.borderRadiusSm,
-          onTap: _toggle,
-          child: widget.anchor,
-        ),
-      ),
     );
   }
 }

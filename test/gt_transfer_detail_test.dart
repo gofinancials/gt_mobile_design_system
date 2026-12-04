@@ -113,7 +113,7 @@ void main() {
       // Tests load no translations, so `tr` falls back to the key. The header
       // also merges into a single node, so match within its label.
       expect(find.bySemanticsLabel(RegExp('transferAmountIs')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Balance is')), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Balance')), findsNothing);
 
       await tester.pumpWidget(
         buildTestWidget(buildBody(amountSemanticsLabel: 'You sent 20,000')),
@@ -147,7 +147,7 @@ void main() {
 
     test('GtBalanceText announces its sign and drops it while hidden', () {
       const visible = GtBalanceText(amount: 20000, sign: '+');
-      expect(visible.semanticLabel, contains('+20,000.00'));
+      expect(visible.semanticLabel, contains('+${AppStrings.naira}20,000.00'));
 
       const hidden = GtBalanceText(amount: 20000, sign: '+', hidden: true);
       expect(hidden.semanticLabel, isNot(contains('+')));

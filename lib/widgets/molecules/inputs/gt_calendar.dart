@@ -180,12 +180,14 @@ class _GtCalendarState extends State<GtCalendar> {
               leftChevronIcon: GtIcon(
                 GtIcons.chevronLeft,
                 variant: .soft,
+                semanticsLabel: GtA11yStrings.previousMonth(context),
                 alignment: .centerLeft,
                 size: 16,
               ),
               rightChevronIcon: GtIcon(
                 GtIcons.chevronRight,
                 variant: .soft,
+                semanticsLabel: GtA11yStrings.nextMonth(context),
                 alignment: .centerRight,
                 size: 16,
               ),
@@ -231,7 +233,7 @@ class GtCalendarCell extends GtStatelessWidget {
     return GtSquareConstrainedBox(
       40,
       child: AnimatedContainer(
-        duration: 500.milliseconds,
+        duration: context.motionDuration(500.milliseconds),
         decoration: BoxDecoration(
           borderRadius: borderRadius,
           color: bgColor,
@@ -501,7 +503,7 @@ class _GtCalendarRangeEnd extends GtStatelessWidget {
       container: true,
       excludeSemantics: true,
       child: AnimatedContainer(
-        duration: 200.milliseconds,
+        duration: context.motionDuration(200.milliseconds),
         padding: context.insets.symmetricDp(vertical: 6.px, horizontal: 10.px),
         decoration: BoxDecoration(
           color: bgColor,

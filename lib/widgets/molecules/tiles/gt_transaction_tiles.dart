@@ -335,6 +335,10 @@ class GtTransactionListTile extends GtStatelessWidget {
                       ),
                       GtText(
                         _formattedAmount,
+                        // The asterisks would be read one by one.
+                        semanticsLabel: maskAmount
+                            ? GtA11yStrings.amountHidden
+                            : null,
                         style: amountStyle ?? valueStyle,
                         textAlign: .end,
                         overflow: .ellipsis,
@@ -645,6 +649,7 @@ class GtTransactionParticipantListTile extends GtStatelessWidget {
               if (superscript.hasValue)
                 GtText(
                   superscript?.upper,
+                  semanticsLabel: superscript,
                   style: superscriptStyle ?? defaultSupStyle,
                   maxLines: 1,
                 ),

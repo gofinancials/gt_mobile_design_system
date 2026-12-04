@@ -154,9 +154,15 @@ class GtCopyPill extends GtStatelessWidget {
   final GtPillVariant variant;
 
   /// An alternative accessibility label for the copy action.
+  ///
+  /// Defaults to [text] in its own case, or to "Copy" when the pill shows its
+  /// default label.
   final String? semanticsLabel;
 
   /// Additional accessibility guidance for the copy action.
+  ///
+  /// Defaults to "Copy" when the pill shows its own [text], so a screen
+  /// reader says what tapping it does.
   final String? semanticHint;
 
   /// Creates a [GtCopyPill].
@@ -187,9 +193,12 @@ class GtCopyPill extends GtStatelessWidget {
       child: GtInkWell(
         role: .button,
         borderRadius: context.borderRadiusSm,
-        semanticsLabel: semanticsLabel,
-        semanticHint: semanticHint,
-        excludeDescendantSemantics: semanticsLabel != null,
+        // The visible label is in capitals, which a screen reader can spell
+        // out, so the name is given in its own case instead.
+        semanticsLabel: semanticsLabel ?? text ?? GtA11yStrings.copy,
+        semanticHint:
+            semanticHint ?? (text == null ? null : GtA11yStrings.copy),
+        excludeDescendantSemantics: true,
         onTap: () {
           context.copyText(value);
         },
@@ -368,6 +377,8 @@ class GtAccountCopyPill extends GtStatelessWidget {
   final String? semanticsLabel;
 
   /// Additional accessibility guidance for the copy action.
+  ///
+  /// Defaults to "Copy", so a screen reader says what tapping it does.
   final String? semanticHint;
 
   /// The product color scheme and copy-icon position.
@@ -496,8 +507,10 @@ class GtAccountCopyPill extends GtStatelessWidget {
         role: .button,
         borderRadius: context.borderRadiusSm,
         semanticsLabel: semanticsLabel ?? label ?? accountNumber,
-        semanticHint: semanticHint,
-        excludeDescendantSemantics: semanticsLabel.hasValue,
+        semanticHint: semanticHint ?? GtA11yStrings.copy,
+        // The label above always names the pill, so the visible text is left
+        // out rather than read a second time.
+        excludeDescendantSemantics: true,
         onTap: () {
           context.copyText(accountNumber);
         },

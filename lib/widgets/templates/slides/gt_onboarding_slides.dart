@@ -120,6 +120,11 @@ class _GtOnboardingSlidesState extends State<GtOnboardingSlides>
   /// its tickers, and the progress holds until it is uncovered.
   bool _isVisible = true;
 
+  /// Whether the slides hold still for the user's accessibility settings: a
+  /// screen reader, which needs longer than the timer allows and would lose
+  /// focus as the title is replaced, or reduced motion.
+  bool _holdsForAccessibility = false;
+
   /// The page the carousel starts on and is brought back to: the first slide
   /// of a whole cycle at least [_pageSpan] pages in, so it can be swiped
   /// backwards as well as forwards.
@@ -149,6 +154,9 @@ class _GtOnboardingSlidesState extends State<GtOnboardingSlides>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _isVisible = TickerMode.valuesOf(context).enabled;
+    _holdsForAccessibility =
+        (MediaQuery.maybeAccessibleNavigationOf(context) ?? false) ||
+        context.reduceMotion;
     _syncProgress();
   }
 
@@ -166,7 +174,11 @@ class _GtOnboardingSlidesState extends State<GtOnboardingSlides>
   /// A progress already full — an advance a touch interrupted before the next
   /// slide was reached — starts the current slide's time again.
   void _syncProgress() {
-    final canRun = widget.slides.length > 1 && _isVisible && _pointers.isEmpty;
+    final canRun =
+        widget.slides.length > 1 &&
+        _isVisible &&
+        _pointers.isEmpty &&
+        !_holdsForAccessibility;
     if (!canRun) {
       _progress.stop();
       return;
@@ -311,6 +323,11 @@ class _GtOnboardingSlidesState extends State<GtOnboardingSlides>
                                 padding: context.insets.defaultHorizontalInsets,
                                 child: GtText(
                                   slide.title.upper,
+                                  // Read in its own case, with where it sits
+                                  // among the slides.
+                                  semanticsLabel:
+                                      '${slide.title}, '
+                                      '${GtA11yStrings.slidePosition(activeIndex + 1, widget.slides.length)}',
                                   style: context.textStyles.h3(
                                     color: textColor,
                                     heightPx: 40,

@@ -40,6 +40,9 @@ class GtPinInput extends GtStatefulWidget {
   final TextStyle? style;
 
   /// Optional semantic label for accessibility.
+  ///
+  /// Defaults to [GtA11yStrings.codeField], such as "6-digit code", which a
+  /// host app translates under `a11yCodeField`.
   final String? semanticsLabel;
 
   /// The size constraint for the individual PIN cells.
@@ -147,7 +150,8 @@ class _GtPinInputState extends State<GtPinInput> {
         final error = widget.validator?.call(value);
         return error;
       },
-      semanticLabel: widget.semanticsLabel,
+      semanticLabel:
+          widget.semanticsLabel ?? GtA11yStrings.codeField(widget.length),
       enabled: widget.isEnabled,
       length: widget.length,
       obscureText: widget.obscureText,

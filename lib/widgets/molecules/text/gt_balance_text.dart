@@ -80,14 +80,16 @@ class GtBalanceText extends GtStatelessWidget {
 
   /// Overrides the announced label while [hidden] is `true`.
   ///
-  /// Defaults to `'Balance is hidden'`. Deliberately says nothing about the
+  /// Defaults to [GtA11yStrings.balanceHidden], "Balance hidden", which a host
+  /// app can translate. Deliberately says nothing about the
   /// value — a masked balance must not be readable through the accessibility
   /// tree either.
   final String? hiddenSemanticsLabel;
 
   /// Overrides the announced label while the balance is visible.
   ///
-  /// Defaults to the formatted amount followed by [currencySymbol]. Supply this
+  /// Defaults to [GtA11yStrings.balance] of the signed amount, as in
+  /// "Balance, ₦12,400.00", which a host app can translate. Supply this
   /// where the surrounding context does not already name which balance this is
   /// ("Available balance is ₦12,400.00").
   final String? semanticsLabel;
@@ -205,10 +207,10 @@ class GtBalanceText extends GtStatelessWidget {
   /// falling back to the defaults documented on each.
   String get semanticLabel {
     if (hidden) {
-      return hiddenSemanticsLabel ?? 'Balance is hidden';
+      return hiddenSemanticsLabel ?? GtA11yStrings.balanceHidden;
     }
     return semanticsLabel ??
-        'Balance is ${_sign ?? ''}$amtDisplay $currencySymbol';
+        GtA11yStrings.balance('${_sign ?? ''}$currencySymbol$amtDisplay');
   }
 
   /// The symbol as drawn: the sign (see [sign]) prefixed to [currencySymbol],
@@ -305,6 +307,10 @@ class GtBalanceText extends GtStatelessWidget {
         child: GtInkWell(
           onTap: onVisibilityIconTap,
           role: .button,
+          // The label reads the balance, so the hint says what a press does.
+          semanticHint: hidden
+              ? GtA11yStrings.showBalance
+              : GtA11yStrings.hideBalance,
           child: child,
         ),
       );

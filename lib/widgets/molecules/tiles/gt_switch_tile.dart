@@ -79,6 +79,9 @@ class GtSwitchTile extends GtStatelessWidget {
         if (disabled) return;
         onChanged(!value);
       },
+      semanticRole: .toggle,
+      isToggled: value,
+      isEnabled: !disabled,
       padding: padding,
       title,
       titleStyle: titleStyle,

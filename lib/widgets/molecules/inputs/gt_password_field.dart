@@ -33,11 +33,18 @@ class GtPasswordField extends GtStatefulWidget {
   final TextInputAction action;
 
   /// A semantic label for the show password button.
+  ///
+  /// Defaults to [GtA11yStrings.showPassword], "Show password".
   final String? showPasswordSemanticLabel;
 
   /// A semantic label for the hide password button.
+  ///
+  /// Defaults to [GtA11yStrings.hidePassword], "Hide password".
   final String? hidePasswordSemanticLabel;
 
+  /// The hints a password manager uses to offer a saved password.
+  ///
+  /// Defaults to `[AutofillHints.password]`.
   final List<String>? autofillHints;
 
   /// When the field is validated without the app calling
@@ -69,7 +76,11 @@ class GtPasswordField extends GtStatefulWidget {
   State<StatefulWidget> createState() => _GtPasswordFieldState();
 }
 
+/// The state for [GtPasswordField], which tracks whether the password is
+/// hidden.
 class _GtPasswordFieldState extends State<GtPasswordField> {
+  /// Whether the password is hidden, which the visibility toggle flips.
+  /// Starts hidden.
   late ValueNotifier<bool> hidePass;
 
   @override
@@ -109,8 +120,9 @@ class _GtPasswordFieldState extends State<GtPasswordField> {
           suffix: GtInkWell(
             role: .button,
             semanticsLabel: passwordHidden
-                ? widget.showPasswordSemanticLabel
-                : widget.hidePasswordSemanticLabel,
+                ? widget.showPasswordSemanticLabel ?? GtA11yStrings.showPassword
+                : widget.hidePasswordSemanticLabel ??
+                      GtA11yStrings.hidePassword,
             borderRadius: context.borderRadiusXl,
             child: RepaintBoundary(
               child: GtAnimatedSwitcher(

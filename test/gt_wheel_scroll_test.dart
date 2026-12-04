@@ -123,6 +123,38 @@ void main() {
       });
     });
 
+    testWidgets('jumps a step at once when motion is reduced', (tester) async {
+      final changes = <int>[];
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+
+      await withSemantics(tester, () async {
+        await tester.pumpWidget(
+          buildTestWidget(
+            GtWheelScroll<int>(
+              items: years,
+              value: 2021,
+              label: 'Year',
+              onChanged: (item) => changes.add(item.data),
+            ),
+          ),
+        );
+
+        final node = semanticsNodeOf(tester, find.bySemanticsLabel('Year'));
+        node.owner!.performAction(node.id, SemanticsAction.increase);
+        // One frame, with no time passing: an animated step would still be
+        // on its way.
+        await tester.pump();
+
+        expect(changes, [2022]);
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+    });
+
     testWidgets('scrolls to a new value set by its parent', (tester) async {
       await withSemantics(tester, () async {
         await tester.pumpWidget(

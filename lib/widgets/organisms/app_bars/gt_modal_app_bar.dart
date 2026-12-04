@@ -98,6 +98,7 @@ class GtModalAppBar extends GtStatelessWidget implements PreferredSizeWidget {
                     Flexible(
                       child: GtText(
                         _title?.upper,
+                        semanticsLabel: _title,
                         style: context.textStyles.h6(),
                         textAlign: .center,
                         maxLines: 1,
@@ -164,6 +165,7 @@ class _GtExtendedModalAppBar extends GtModalAppBar {
                 GtBackButton(size: .small),
                 GtText(
                   title.upper,
+                  semanticsLabel: title,
                   textAlign: .center,
                   maxLines: 1,
                   style: style ?? context.textStyles.button(),

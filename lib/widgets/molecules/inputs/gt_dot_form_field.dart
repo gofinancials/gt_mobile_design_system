@@ -53,6 +53,11 @@ class GtDotFormField extends GtStatefulWidget {
   /// [AutovalidateMode.disabled].
   final AutovalidateMode autovalidateMode;
 
+  /// What the field is for, such as "Transaction PIN", already localised.
+  ///
+  /// See [GtInputDots.semanticsLabel].
+  final String? semanticsLabel;
+
   /// Creates a [GtDotFormField].
   const GtDotFormField({
     super.key,
@@ -67,6 +72,7 @@ class GtDotFormField extends GtStatefulWidget {
     this.inactiveColor,
     required this.length,
     this.autovalidateMode = .disabled,
+    this.semanticsLabel,
   });
 
   @override
@@ -151,14 +157,20 @@ class _GtDotFormFieldState extends State<GtDotFormField> {
                       color: hasError ? textColor : widget.color,
                       inactiveColor: widget.inactiveColor,
                       filled: widget.filled,
+                      semanticsLabel: widget.semanticsLabel,
                     ),
                   ),
                   if (helperText.hasValue)
-                    GtText(
-                      helperText,
-                      style: context.textStyles.bodyS(color: textColor),
-                      textAlign: .center,
-                      maxLines: 3,
+                    // An error is spoken as it appears, since focus stays on
+                    // the keypad.
+                    GtLiveRegion(
+                      enabled: hasError,
+                      child: GtText(
+                        helperText,
+                        style: context.textStyles.bodyS(color: textColor),
+                        textAlign: .center,
+                        maxLines: 3,
+                      ),
                     ),
                 ],
               );

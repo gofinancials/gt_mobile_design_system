@@ -93,6 +93,8 @@ class GtWelcomeScreen extends GtStatelessWidget {
     Widget? title = _titleWidget;
     title ??= GtText(
       _title.upper,
+      semanticsLabel: _title,
+      headingLevel: 1,
       textAlign: .start,
       style: context.textStyles.welcome(
         color: titleColor ?? context.palette.staticColors.white,

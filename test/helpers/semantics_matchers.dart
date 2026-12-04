@@ -328,3 +328,11 @@ Set<RenderObject> _renderSubtreeOf(RenderObject root) {
   visit(root);
   return nodes;
 }
+
+/// The semantics owner of the test's view, for walking the whole tree or
+/// performing an action on a node.
+///
+/// Semantics must be switched on, as with [withSemantics].
+SemanticsOwner semanticsOwnerOf(WidgetTester tester) {
+  return tester.binding.renderViews.first.owner!.semanticsOwner!;
+}

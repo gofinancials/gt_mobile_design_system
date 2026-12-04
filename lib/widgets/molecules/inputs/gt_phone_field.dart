@@ -399,25 +399,31 @@ class _GtCountryCodeFieldState extends State<GtCountryCodeField>
           final country = task.data ?? _fallbackCountry;
           final size = context.dp(32.px);
 
-          return Row(
-            crossAxisAlignment: .center,
-            mainAxisAlignment: .center,
-            spacing: context.spacingBase,
-            mainAxisSize: .min,
-            children: [
-              GtSvg(
-                country.circleSvgFlagUrl,
-                fit: .cover,
-                width: size,
-                height: size,
-                isDecorative: true,
-              ),
-              GtIcon(
-                GtIcons.chevronDown,
-                size: context.dp(16.px),
-                variant: .soft,
-              ),
-            ],
+          // The flag is decorative, so the picker is named in words, as in
+          // "Country code, Nigeria, +234".
+          return Semantics(
+            label: GtA11yStrings.countryCode,
+            value: '${country.displayName}, ${country.countryCode}',
+            child: Row(
+              crossAxisAlignment: .center,
+              mainAxisAlignment: .center,
+              spacing: context.spacingBase,
+              mainAxisSize: .min,
+              children: [
+                GtSvg(
+                  country.circleSvgFlagUrl,
+                  fit: .cover,
+                  width: size,
+                  height: size,
+                  isDecorative: true,
+                ),
+                GtIcon(
+                  GtIcons.chevronDown,
+                  size: context.dp(16.px),
+                  variant: .soft,
+                ),
+              ],
+            ),
           );
         },
       ),
