@@ -857,6 +857,10 @@ class GtTransferCategoryField extends GtStatefulWidget {
   /// Indicates whether the category field is enabled.
   final bool isEnabled;
 
+  /// The heading of the picker sheet, drawn in capitals. Null names it
+  /// [GtA11yStrings.category], "Category".
+  final String? sheetTitle;
+
   /// Creates a new [GtTransferCategoryField].
   const GtTransferCategoryField({
     super.key,
@@ -866,6 +870,7 @@ class GtTransferCategoryField extends GtStatefulWidget {
     this.loadingWidget,
     this.leading,
     this.isEnabled = true,
+    this.sheetTitle,
   });
 
   @override
@@ -932,6 +937,16 @@ class _GtTransferCategoryFieldState extends State<GtTransferCategoryField>
       builder: (scrollController) => GtDropDownModal<GtTransactionCategory>(
         autoFocus: true,
         scrollController,
+        // `133:5584` heads the sheet at the leading edge, with the close
+        // opposite it.
+        header: GtModalAppBar.title(
+          title: widget.sheetTitle ?? GtA11yStrings.category,
+          style: context.textStyles.h5(),
+          horizontalSpacing: context.spacingSectionSm,
+          action: const GtCancelButton(),
+        ),
+        // The header carries the close, so the search row does not.
+        showSearchClose: false,
         controller: dropdownController,
         options: _allCategories,
         debounceTime: 500.milliseconds,
@@ -942,6 +957,8 @@ class _GtTransferCategoryFieldState extends State<GtTransferCategoryField>
             value.label.value,
             value: value,
             isSelected: value == value2.selection,
+            // `133:5584` sets every category name in Title/XS.
+            titleStyle: context.textStyles.labelS(weight: .w600),
             leading: GtImage(
               image: value.value.image.adapt(context),
               width: context.dp(32.px),

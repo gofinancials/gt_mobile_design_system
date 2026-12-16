@@ -216,7 +216,9 @@ class _GtSuccessRateBodyState extends State<GtSuccessRateBody> {
                 GtText(
                   description,
                   key: const Key('success-rate-description'),
-                  style: context.textStyles.body2Xs(
+                  // Body/M: Medium 14 (design review `30:1187`).
+                  style: context.textStyles.labelS(
+                    weight: .w500,
                     color: context.palette.text.sub,
                   ),
                 ),
@@ -228,7 +230,13 @@ class _GtSuccessRateBodyState extends State<GtSuccessRateBody> {
                   onChange: _filterRates,
                   autoFocus: widget.autoFocusSearch,
                   hintText: widget.searchHint ?? "searchBankName".utr(),
-                  decoration: context.inputStyles.searchDecoration(),
+                  // Body/S: Medium 12 (design review `30:1193`).
+                  decoration: context.inputStyles.searchDecoration(
+                    hintStyle: context.textStyles.bodyXs(
+                      weight: .w500,
+                      color: context.palette.text.soft,
+                    ),
+                  ),
                   prefix: ExcludeSemantics(
                     child: GtIcon.withColor(
                       GtIcons.magnifier,
@@ -382,6 +390,8 @@ class _SuccessRateRow extends GtStatelessWidget {
         builder?.call(entry) ??
         GtSuccessRateTile(
           text: entry.name,
+          // Body/M: Medium 14 (design review `30:1200`).
+          textStyle: context.textStyles.labelS(weight: .w500),
           successRate: entry.rate,
           isLoading: entry.isLoading,
           loadingSemanticsLabel: entry.loadingSemanticsLabel,

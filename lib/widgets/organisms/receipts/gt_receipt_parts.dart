@@ -48,7 +48,9 @@ class GtReceiptDetailTile extends GtStatelessWidget {
     final imageSize = context.dp(20.px);
     final image = tile.image != null
         ? GtImage(
-            image: tile.image!,
+            // A category glyph is an illustration, so it takes the variant
+            // that suits the palette (the red art under Sterling Red).
+            image: tile.image!.adapt(context),
             width: imageSize,
             height: imageSize,
             isDecorative: true,

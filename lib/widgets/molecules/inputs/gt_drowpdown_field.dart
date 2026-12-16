@@ -283,6 +283,14 @@ class GtDropDownModal<T> extends GtStatefulWidget {
   /// The title displayed at the top of the modal.
   final String? title;
 
+  /// Replaces the [title] bar with a header of the caller's own, followed by
+  /// a 16 gap.
+  final Widget? header;
+
+  /// Whether an untitled sheet draws its close beside the search. Turn it off
+  /// when [header] carries its own close. Defaults to true.
+  final bool showSearchClose;
+
   /// The debounce duration for the search filter input.
   final Duration debounceTime;
 
@@ -338,6 +346,8 @@ class GtDropDownModal<T> extends GtStatefulWidget {
     this.scrollController, {
     super.key,
     this.title,
+    this.header,
+    this.showSearchClose = true,
     this.builder,
     this.listBuilder,
     this.emptyWidget,
@@ -401,7 +411,12 @@ class _GtDropDownModalState<T> extends State<GtDropDownModal<T>>
 
   /// Whether the row above the options is drawn: for the search field, or
   /// for the cancel button a modal without a title has nowhere else to put.
-  bool get _showsSearchRow => _showsSearchField || !widget.title.hasValue;
+  /// Whether the close sits beside the search: an untitled sheet's, unless
+  /// [GtDropDownModal.showSearchClose] turns it off.
+  bool get _showsSearchClose =>
+      widget.showSearchClose && !widget.title.hasValue;
+
+  bool get _showsSearchRow => _showsSearchField || _showsSearchClose;
 
   /// Narrows [presentedOptions] to those matching [query] after a debounce.
   void _filterOptions(String? query) {
@@ -423,7 +438,10 @@ class _GtDropDownModalState<T> extends State<GtDropDownModal<T>>
         return Column(
           crossAxisAlignment: .stretch,
           children: [
-            if (widget.title.hasValue) ...[
+            if (widget.header case final header?) ...[
+              header,
+              const GtGap.yLg(),
+            ] else if (widget.title.hasValue) ...[
               GtModalAppBar(title: widget.title),
               const GtGap.ySectionSm(),
             ] else
@@ -445,7 +463,7 @@ class _GtDropDownModalState<T> extends State<GtDropDownModal<T>>
                               .smWhiteSearchDecoration(),
                         ),
                       ),
-                    if (!widget.title.hasValue) GtCancelButton(size: .medium),
+                    if (_showsSearchClose) GtCancelButton(size: .medium),
                   ],
                 ),
               ),

@@ -281,13 +281,28 @@ class _TransferDetailHeader extends GtStatelessWidget {
         isDecorative: true,
         useDefaultSize: false,
       ),
-      _ => GtAvatar(
+      _ when recipient.image?.hasValidData ?? false => GtAvatar(
         avatar: recipient.image,
         size: imageSize,
         initials: recipient.initials ?? recipient.title.initials,
         tag: tag,
         tagSize: context.dp(28.px),
         showBorder: true,
+      ),
+      // Initials sit on the gradient their own letters pick, as on the
+      // transaction rows, in 20 primary ink (Benchmarking `133:2271`).
+      _ => GtTransactionLeading(
+        recipient.initials ?? recipient.title.initials ?? '',
+        size: imageSize,
+        style: context.textStyles.avatar(
+          size: 20,
+          heightPx: 24,
+          weight: .w700,
+          color: context.palette.text.strong,
+        ),
+        isDecorative: true,
+        tag: tag,
+        tagSize: context.dp(28.px),
       ),
     };
 

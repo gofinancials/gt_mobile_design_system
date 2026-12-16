@@ -117,6 +117,7 @@ class GtSummaryRatesCard extends GtStatelessWidget {
               successRate: rate.rate,
               isLoading: rate.isLoading,
               loadingSemanticsLabel: rate.loadingSemanticsLabel,
+              onTap: rate.onTap,
               // A logo that fails to load leaves the initials, not a gap.
               leading: switch (rate.logo) {
                 AppImageData logo => GtImage(

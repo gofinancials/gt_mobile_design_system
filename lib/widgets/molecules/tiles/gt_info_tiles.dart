@@ -1083,6 +1083,11 @@ class GtSuccessRateTile extends GtStatelessWidget {
   /// See [GtSkeleton.semanticsLabel].
   final String? loadingSemanticsLabel;
 
+  /// Opens more about this bank's rate. When set, the row ends in an 18
+  /// chevron in the soft stroke and the whole row is the tap target
+  /// (Benchmarking `133:5865`).
+  final OnPressed? onTap;
+
   /// Creates a [GtSuccessRateTile].
   const GtSuccessRateTile({
     super.key,
@@ -1092,6 +1097,7 @@ class GtSuccessRateTile extends GtStatelessWidget {
     this.unavailableText,
     this.isLoading = false,
     this.loadingSemanticsLabel,
+    this.onTap,
     this.textStyle,
     this.textColor,
     this.horizontalSpacing,
@@ -1145,7 +1151,7 @@ class GtSuccessRateTile extends GtStatelessWidget {
       pill = GtSkeleton(semanticsLabel: loadingSemanticsLabel, child: pill);
     }
 
-    return Row(
+    final row = Row(
       spacing: horizontalSpacing ?? context.spacingBase,
       children: [
         leading,
@@ -1162,8 +1168,16 @@ class GtSuccessRateTile extends GtStatelessWidget {
           ),
         ),
         pill,
+        if (onTap != null)
+          GtIcon(
+            GtIcons.chevronRightOutline,
+            size: context.dp(18.px),
+            variant: .soft,
+          ),
       ],
     );
+    if (onTap == null) return row;
+    return GtInkWell(role: .button, onTap: onTap, child: row);
   }
 }
 
