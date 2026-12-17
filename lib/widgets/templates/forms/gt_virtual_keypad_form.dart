@@ -76,6 +76,12 @@ class GtVirtualKeypadForm extends GtStatefulWidget {
   /// [errorText] itself.
   final bool clearErrorOnEdit;
 
+  /// Whether the app bar adds a back button when the route can pop.
+  ///
+  /// Defaults to true. Set to false on screens the user must not leave by
+  /// going back, such as a session lock behind a `PopScope(canPop: false)`.
+  final bool implyLeading;
+
   /// Creates a standard virtual keypad form.
   ///
   /// Use this constructor when you need a simple title and subtitle layout
@@ -98,6 +104,7 @@ class GtVirtualKeypadForm extends GtStatefulWidget {
     this.color,
     this.inactiveColor,
     this.clearErrorOnEdit = true,
+    this.implyLeading = true,
     OnPressed? onBioAuth,
     this.bioIcon,
   }) : _subtitle = subtitle,
@@ -131,6 +138,7 @@ class GtVirtualKeypadForm extends GtStatefulWidget {
     this.color,
     this.inactiveColor,
     this.clearErrorOnEdit = true,
+    this.implyLeading = true,
     this.headerQuestionButton,
     this.initials,
   }) : _subtitle = null,
@@ -155,7 +163,11 @@ class GtVirtualKeypadForm extends GtStatefulWidget {
   OnPressed? get onBioAuth => _onBioAuth;
 }
 
+/// The state for [GtVirtualKeypadForm], which clears the error as the code is
+/// edited.
 class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
+  /// The error shown under the dots, seeded from
+  /// [GtVirtualKeypadForm.errorText].
   String? _errorText;
 
   @override
@@ -183,6 +195,8 @@ class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
     super.dispose();
   }
 
+  /// Clears [_errorText] once the code is edited, when
+  /// [GtVirtualKeypadForm.clearErrorOnEdit] is set.
   void _clearErrorOnEdit() {
     if (widget.clearErrorOnEdit && _errorText != null) {
       setState(() => _errorText = null);
@@ -200,7 +214,10 @@ class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
     return GtForm(
       formKey: widget.formKey,
       child: Scaffold(
-        appBar: GtActionAppBar(trailing: trailing),
+        appBar: GtActionAppBar(
+          trailing: trailing,
+          implyLeading: widget.implyLeading,
+        ),
         key: Key("gt-virtual-keypad-form"),
         body: Padding(
           padding: context.insets.defaultAllInsets,
@@ -226,6 +243,8 @@ class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
                 const GtGap.ySectionSm(),
                 GtText(
                   widget.title.upper,
+                  semanticsLabel: widget.title,
+                  headingLevel: 1,
                   style: context.textStyles.h5(heightPx: 24),
                   maxLines: 1,
                   textAlign: .center,
@@ -246,6 +265,7 @@ class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
                 filled: widget.fillInactiveDots,
                 color: widget.color,
                 inactiveColor: widget.inactiveColor,
+                semanticsLabel: widget.title,
               ),
               Expanded(
                 child: GtKeyPadGrid(

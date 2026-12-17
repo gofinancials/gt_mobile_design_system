@@ -152,6 +152,7 @@ class GtPaymentCardSelectionCard extends GtStatelessWidget {
                         children: [
                           GtText(
                             title.upper,
+                            semanticsLabel: title,
                             style: GtTextStyleOverrides.resolve(
                               titleStyle,
                               _titleStyle(context),
@@ -309,6 +310,15 @@ enum GtDebitCardIssuer {
     visa => AppImageData(GtVectors.visaCard),
     verve => AppImageData(GtVectors.verveCard),
     afrigo => AppImageData(GtVectors.afrigoCard),
+  };
+
+  /// How many times [GtDebitCardDimension.issuerLogoHeight] this logo is
+  /// drawn. The premium mark sets its wordmark beneath the circles, which
+  /// fill 29.8 of its 37.1 height, so it is drawn taller to give its circles
+  /// the plain Mastercard mark's size.
+  double get logoHeightFactor => switch (this) {
+    premiumMastercard => 37.1 / 29.8,
+    _ => 1,
   };
 }
 
@@ -472,6 +482,7 @@ class GtDebitCard extends GtStatelessWidget {
   Widget build(BuildContext context) {
     ImageProvider? bgImage = backgroundImage ?? type.backgroundImage;
     AppImageData defaultCardLogo = issuer.logo;
+    double logoHeightFactor = cardLogo == null ? issuer.logoHeightFactor : 1;
     AppImageData defaultBankLogo = AppImageData(GtVectors.sterling);
     Color? defaultBgColor = type.backgroundColor(context.palette);
     Color? defaultTextColor = type.textColor(context.palette);
@@ -557,6 +568,7 @@ class GtDebitCard extends GtStatelessWidget {
                       Flexible(
                         child: GtText(
                           label.upper,
+                          semanticsLabel: label,
                           maxLines: 1,
                           style: GtTextStyleOverrides.resolve(
                             labelStyle,
@@ -570,7 +582,9 @@ class GtDebitCard extends GtStatelessWidget {
                         alignment: .centerRight,
                         useDefaultSize: false,
                         isDecorative: true,
-                        height: context.dp(dimension.issuerLogoHeight),
+                        height:
+                            context.dp(dimension.issuerLogoHeight) *
+                            logoHeightFactor,
                       ),
                     ],
                   ),
@@ -607,6 +621,7 @@ class GtDebitCard extends GtStatelessWidget {
   }
 }
 
+/// The "virtual" chip on a virtual card, scaled to its [dimension].
 class _VirtualCardChip extends GtStatelessWidget {
   /// Overrides style. Null preserves the current default.
   final TextStyle? style;
@@ -620,8 +635,10 @@ class _VirtualCardChip extends GtStatelessWidget {
   /// Overrides padding. Null preserves the current default.
   final EdgeInsetsGeometry? padding;
 
+  /// The card size the chip is scaled for.
   final GtDebitCardDimension dimension;
 
+  /// Creates a [_VirtualCardChip].
   const _VirtualCardChip(
     this.dimension, {
     this.style,
@@ -669,6 +686,8 @@ class _VirtualCardChip extends GtStatelessWidget {
   }
 }
 
+/// The snowflake and "frozen" label laid over a frozen card, scaled to its
+/// [dimension].
 class _FrozenCardOverlay extends GtStatelessWidget {
   /// Overrides style. Null preserves the current default.
   final TextStyle? style;
@@ -676,9 +695,14 @@ class _FrozenCardOverlay extends GtStatelessWidget {
   /// Overrides text color. Null preserves the current default.
   final Color? textColor;
 
+  /// The card size the overlay is scaled for.
   final GtDebitCardDimension dimension;
+
+  /// The color of the snowflake and, unless [textColor] overrides it, the
+  /// label.
   final Color color;
 
+  /// Creates a [_FrozenCardOverlay].
   const _FrozenCardOverlay(
     this.dimension,
     this.color, {
@@ -711,7 +735,11 @@ class _FrozenCardOverlay extends GtStatelessWidget {
             "frozen".ctr(),
             style: GtTextStyleOverrides.resolve(
               style,
-              context.textStyles.subHeadXs(color: color, heightPx: lineHeight),
+              context.textStyles.bodyXs(
+                color: color,
+                heightPx: lineHeight,
+                weight: .w500,
+              ),
               textColor,
             ),
             textAlign: .center,

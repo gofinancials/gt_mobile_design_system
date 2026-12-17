@@ -22,7 +22,8 @@ import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 /// rendered.
 ///
 /// Like [GtReceiptBody], it reserves trailing space for the floating bottom
-/// bar of [GtTransferDetailScaffold]. The [amount] is formatted by
+/// bar of [GtTransferDetailScaffold], unless an enclosing
+/// [GtReceiptBottomBarScope] reports that no bar is drawn. The [amount] is formatted by
 /// [GtBalanceText]; timestamps and row values are never formatted here, so
 /// callers pass presentation-ready strings for those.
 ///
@@ -150,6 +151,7 @@ class GtTransferDetailBody extends GtStatelessWidget {
     );
 
     final cardRadius = context.borderRadiusXl;
+    final hasBottomBar = GtReceiptBottomBarScope.maybeOf(context) ?? true;
 
     return ListView(
       physics: physics ?? const ClampingScrollPhysics(),
@@ -214,7 +216,10 @@ class GtTransferDetailBody extends GtStatelessWidget {
           const GtGap.yLg(),
         ],
         ?footer,
-        const GtGap.ySection4xl(),
+        if (hasBottomBar)
+          const GtGap.ySection4xl(key: Key('transfer-detail-bottom-bar-space'))
+        else
+          SizedBox(height: MediaQuery.paddingOf(context).bottom),
       ],
     );
   }
@@ -253,7 +258,7 @@ class _TransferDetailHeader extends GtStatelessWidget {
   /// The label announced for [amount]: [amountSemanticsLabel] when supplied,
   /// otherwise the `transferAmountIs` translation.
   String get amountLabel {
-    final display = AppTextFormatter.formatCurrency(amount, symbol: '');
+    final display = AppTextFormatter.formatCurrency(amount.abs(), symbol: '');
     return amountSemanticsLabel ??
         'transferAmountIs'.tr({
           'amount': '${sign ?? ''}$display',
@@ -264,6 +269,9 @@ class _TransferDetailHeader extends GtStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageSize = context.dp(60.24.px);
+    // 18, not the avatar's 40%: at this size the bank logo crowded the
+    // initials. Headers draw it at 18 across the app.
+    final tagSize = context.dp(18.px);
     final tag = recipient.tag != null
         ? GtImage(image: recipient.tag!, isDecorative: true)
         : null;
@@ -276,13 +284,30 @@ class _TransferDetailHeader extends GtStatelessWidget {
         isDecorative: true,
         useDefaultSize: false,
       ),
-      _ => GtAvatar(
+      _ when recipient.image?.hasValidData ?? false => GtAvatar(
         avatar: recipient.image,
         size: imageSize,
         initials: recipient.initials ?? recipient.title.initials,
         tag: tag,
-        tagSize: context.dp(28.px),
+        tagSize: tagSize,
         showBorder: true,
+      ),
+      // Initials sit on the gradient their own letters pick, as on the
+      // transaction rows, in the heading face at 20 on 24, primary ink
+      // (Benchmarking `133:2271`).
+      _ => GtTransactionLeading(
+        recipient.initials ?? recipient.title.initials ?? '',
+        size: imageSize,
+        style: context.textStyles.avatar(
+          family: context.fonts.title,
+          size: 20,
+          heightPx: 24,
+          weight: .w400,
+          color: context.palette.text.strong,
+        ),
+        isDecorative: true,
+        tag: tag,
+        tagSize: tagSize,
       ),
     };
 
@@ -297,13 +322,15 @@ class _TransferDetailHeader extends GtStatelessWidget {
           children: [
             GtText(
               recipient.title,
-              style: context.textStyles.subHeadS(),
+              style: context.textStyles.labelS(weight: .w600),
               textAlign: .center,
               key: const Key('transfer-detail-recipient'),
             ),
             GtBalanceText(
               key: const Key('transfer-detail-amount'),
-              amount: amount,
+              // [isCredit] carries the direction; the formatter keeps a minus
+              // sign since Foundation v0.0.73.
+              amount: amount.abs(),
               currencySymbol: currency,
               sign: sign,
               showVisibilityIcon: false,

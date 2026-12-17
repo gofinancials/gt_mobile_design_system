@@ -19,6 +19,7 @@ enum GtCancelButtonSize {
   /// A large cancel button with a baseline height of 32.
   xLarge(36);
 
+  /// Creates a [GtCancelButtonSize].
   const GtCancelButtonSize(this.value);
 
   /// The baseline height value in logical pixels.
@@ -55,6 +56,13 @@ class GtCancelButton extends GtStatelessWidget {
   /// Scale applied while the button is pressed.
   final double pressedScale;
 
+  /// The name a screen reader announces for the button.
+  ///
+  /// Defaults to [MaterialLocalizations.closeButtonTooltip], which the app
+  /// localises, as in "Close". Override it when the button does something more
+  /// specific.
+  final String? semanticsLabel;
+
   /// Creates a [GtCancelButton].
   const GtCancelButton({
     super.key,
@@ -66,6 +74,7 @@ class GtCancelButton extends GtStatelessWidget {
     this.color,
     this.enableScaleEffect = true,
     this.pressedScale = GtMotion.iconPressScale,
+    this.semanticsLabel,
   }) : assert(pressedScale > 0 && pressedScale <= 1);
 
   @override
@@ -82,6 +91,7 @@ class GtCancelButton extends GtStatelessWidget {
     Widget child = GtTapTarget(
       child: GtInkWell(
         role: .button,
+        semanticsLabel: semanticsLabel ?? GtA11yStrings.close(context),
         hapticFeedbackType: .medium,
         enableScaleEffect: enableScaleEffect,
         pressedScale: pressedScale,

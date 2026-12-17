@@ -100,11 +100,12 @@ void main() {
       await withSemantics(tester, () async {
         await tester.pumpWidget(
           buildTestWidget(
-            const GtDisabledOverlay(
+            GtDisabledOverlay(
               true,
               child: GtInkWell(
                 semanticsLabel: 'Continue',
-                child: SizedBox(width: 100, height: 40),
+                onTap: () {},
+                child: const SizedBox(width: 100, height: 40),
               ),
             ),
           ),

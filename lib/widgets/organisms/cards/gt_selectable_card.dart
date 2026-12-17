@@ -42,6 +42,12 @@ class GtSelectableCard<T> extends GtStatelessWidget {
   /// If null, it defaults to the extra-large radius ([context.borderRadiusXl]).
   final BorderRadius? borderRadius;
 
+  /// The name a screen reader announces for the card.
+  ///
+  /// Leave it null when [child] holds text that names the option. Supply it
+  /// when [child] is only an image.
+  final String? semanticsLabel;
+
   /// Creates a [GtSelectableCard].
   const GtSelectableCard({
     required this.selected,
@@ -55,6 +61,7 @@ class GtSelectableCard<T> extends GtStatelessWidget {
     this.borderColor,
     this.backgroundColor,
     this.padding,
+    this.semanticsLabel,
   });
 
   @override
@@ -72,6 +79,11 @@ class GtSelectableCard<T> extends GtStatelessWidget {
         onSelect(value);
         context.scrollIntoViewNow();
       },
+      // One card is chosen from a set, as with radio buttons, so a screen
+      // reader says which is selected rather than only "button".
+      semanticRole: .radio,
+      isChecked: selected,
+      semanticsLabel: semanticsLabel,
       borderRadius: borderRadius ?? context.borderRadiusXl,
       padding: .zero,
       margin: .zero,
@@ -112,6 +124,11 @@ class GtAvatarSelectionCard extends GtStatelessWidget {
   /// If null, it defaults to the medium radius ([context.borderRadiusMd]).
   final BorderRadius? borderRadius;
 
+  /// The name a screen reader announces for the avatar option.
+  ///
+  /// Defaults to the [image]'s name.
+  final String? semanticsLabel;
+
   /// Creates a [GtAvatarSelectionCard].
   const GtAvatarSelectionCard(
     this.image, {
@@ -122,6 +139,7 @@ class GtAvatarSelectionCard extends GtStatelessWidget {
     this.borderColor,
     this.backgroundColor,
     this.padding,
+    this.semanticsLabel,
   });
 
   @override
@@ -137,6 +155,7 @@ class GtAvatarSelectionCard extends GtStatelessWidget {
       onSelect: onSelect,
       value: image,
       borderRadius: cornerRadius,
+      semanticsLabel: semanticsLabel ?? image.name,
       child: ClipRRect(
         borderRadius: cornerRadius,
         child: GtImage(

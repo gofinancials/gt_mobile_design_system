@@ -62,6 +62,7 @@ class GtPageHeader extends GtStatelessWidget {
   /// The color used for links (`<a>`, `<b><a>`, etc.). Defaults to the base text color.
   final Color? linkColor;
 
+  /// Whether [subtitle] is parsed as rich markup, set by [GtPageHeader.rich].
   final bool _rich;
 
   /// Creates a [GtPageHeader].
@@ -119,7 +120,15 @@ class GtPageHeader extends GtStatelessWidget {
       mainAxisSize: .min,
       spacing: spacing,
       children: [
-        GtText(title.upper, style: _titleStyle(context), textAlign: textAlign),
+        GtText(
+          title.upper,
+          // Read in its own case, as the screen's heading: capitals can be
+          // spelt out, and a heading is what a screen reader jumps between.
+          semanticsLabel: title,
+          headingLevel: 1,
+          style: _titleStyle(context),
+          textAlign: textAlign,
+        ),
         if (subtitle.hasValue && !_rich)
           GtText(
             subtitle,

@@ -80,13 +80,19 @@ class GtProgressCard extends GtStatelessWidget {
   /// The text to display on the primary action button.
   final String continueText;
 
+  /// The caption shown under the percentage.
   final String percentSubtext;
 
+  /// The value at which the progress is complete.
   final num maxValue;
 
+  /// The progress made so far, out of [maxValue].
   final num currentValue;
 
+  /// How far [currentValue] is through [maxValue], from 0 to 1.
   double get fraction => currentValue / maxValue;
+
+  /// [fraction] as a whole-number percentage, clamped to 0 to 100.
   String get percentage => (100 * fraction).clamp(0, 100).toStringAsFixed(0);
 
   /// Creates an action card with a primary action button.
@@ -151,6 +157,7 @@ class GtProgressCard extends GtStatelessWidget {
                   children: [
                     GtText(
                       title.upper,
+                      semanticsLabel: title,
                       style: GtTextStyleOverrides.resolve(
                         titleStyle,
                         context.textStyles.buttonS(),
