@@ -938,10 +938,10 @@ class _GtTransferCategoryFieldState extends State<GtTransferCategoryField>
         autoFocus: true,
         scrollController,
         // `133:5584` heads the sheet at the leading edge, with the close
-        // opposite it.
+        // opposite it, in the 24 heading on a 24 line.
         header: GtModalAppBar.title(
           title: widget.sheetTitle ?? GtA11yStrings.category,
-          style: context.textStyles.h5(),
+          style: context.textStyles.h5(heightPx: 24),
           horizontalSpacing: context.spacingSectionSm,
           action: const GtCancelButton(),
         ),

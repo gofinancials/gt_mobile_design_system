@@ -293,14 +293,16 @@ class _TransferDetailHeader extends GtStatelessWidget {
         showBorder: true,
       ),
       // Initials sit on the gradient their own letters pick, as on the
-      // transaction rows, in 20 primary ink (Benchmarking `133:2271`).
+      // transaction rows, in the heading face at 20 on 24, primary ink
+      // (Benchmarking `133:2271`).
       _ => GtTransactionLeading(
         recipient.initials ?? recipient.title.initials ?? '',
         size: imageSize,
         style: context.textStyles.avatar(
+          family: context.fonts.title,
           size: 20,
           heightPx: 24,
-          weight: .w700,
+          weight: .w400,
           color: context.palette.text.strong,
         ),
         isDecorative: true,
