@@ -269,6 +269,9 @@ class _TransferDetailHeader extends GtStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageSize = context.dp(60.24.px);
+    // 18, not the avatar's 40%: at this size the bank logo crowded the
+    // initials. Headers draw it at 18 across the app.
+    final tagSize = context.dp(18.px);
     final tag = recipient.tag != null
         ? GtImage(image: recipient.tag!, isDecorative: true)
         : null;
@@ -286,7 +289,7 @@ class _TransferDetailHeader extends GtStatelessWidget {
         size: imageSize,
         initials: recipient.initials ?? recipient.title.initials,
         tag: tag,
-        tagSize: context.dp(28.px),
+        tagSize: tagSize,
         showBorder: true,
       ),
       // Initials sit on the gradient their own letters pick, as on the
@@ -302,7 +305,7 @@ class _TransferDetailHeader extends GtStatelessWidget {
         ),
         isDecorative: true,
         tag: tag,
-        tagSize: context.dp(28.px),
+        tagSize: tagSize,
       ),
     };
 

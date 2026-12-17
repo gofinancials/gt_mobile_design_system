@@ -194,7 +194,7 @@ void main() {
       expect(avatar.tag, isNotNull);
       expect(avatar.showBorder, isTrue);
 
-      final tagSize = tester.element(find.byType(GtAvatar)).dp(28.px);
+      final tagSize = tester.element(find.byType(GtAvatar)).dp(18.px);
       expect(avatar.tagSize, tagSize);
       expect(
         tester.getSize(
