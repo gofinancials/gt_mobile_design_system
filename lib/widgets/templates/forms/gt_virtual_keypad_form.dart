@@ -268,14 +268,21 @@ class _GtVirtualKeypadFormState extends State<GtVirtualKeypadForm> {
                 semanticsLabel: widget.title,
               ),
               Expanded(
-                child: GtKeyPadGrid(
-                  alignment: .bottomCenter,
-                  controller: widget.controller,
-                  limit: widget.maxLength,
-                  onBioAuth: widget.onBioAuth,
-                  bioIcon: widget.bioIcon,
-                  onChanged: widget.onChanged,
-                  onCompleted: widget.onCompleted,
+                // A footer sits between the keypad and the screen's bottom
+                // edge and keeps the home indicator's inset itself, so the
+                // keypad does not set it aside a second time.
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: widget.footer != null,
+                  child: GtKeyPadGrid(
+                    alignment: .bottomCenter,
+                    controller: widget.controller,
+                    limit: widget.maxLength,
+                    onBioAuth: widget.onBioAuth,
+                    bioIcon: widget.bioIcon,
+                    onChanged: widget.onChanged,
+                    onCompleted: widget.onCompleted,
+                  ),
                 ),
               ),
               if (widget.footer != null)
