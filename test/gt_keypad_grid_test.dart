@@ -138,4 +138,35 @@ void main() {
 
     expect(find.byType(GtBackButton), findsNothing);
   });
+
+  testWidgets('on a short screen the keypad shrinks above the footer', (
+    tester,
+  ) async {
+    // About an iPhone Duo's outer screen, with the home indicator's inset:
+    // the keypad's full height does not fit under the avatar header.
+    tester.view.physicalSize = const Size(371, 480);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _KeypadTestApp(
+        child: GtVirtualKeypadForm.withAvatar(
+          name: 'Taslimat',
+          maxLength: 6,
+          controller: TextEditingController(),
+          formKey: GlobalKey<FormState>(),
+          initials: 'T',
+          footer: const Text('Forgot passcode?'),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final zero = tester.getRect(find.text('0'));
+    final footer = tester.getRect(find.text('Forgot passcode?'));
+    expect(zero.height, greaterThan(0));
+    expect(zero.bottom, lessThanOrEqualTo(footer.top));
+    await tester.tap(find.text('Forgot passcode?'));
+  });
 }

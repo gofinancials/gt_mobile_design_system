@@ -134,35 +134,49 @@ class _GtKeyPadGridState extends State<GtKeyPadGrid> {
       child: Align(
         key: const PageStorageKey("app-key-pad"),
         alignment: alignment,
-        child: Table(
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: [
-            for (final (index, keyRow) in GtKeyCellData.values.indexed) ...[
-              TableRow(
-                children: List.generate(
-                  keyRow.length,
-                  (index) => GtKeyCell(
-                    data: keyRow[index],
-                    onSelected: _updateValue,
-                    onBioAuth: onBioAuth,
-                    bioIcon: widget.bioIcon,
-                    enableScaleEffect: widget.enableScaleEffect,
-                    pressedScale: widget.pressedScale,
-                    keyHapticFeedbackType: widget.keyHapticFeedbackType,
-                    actionHapticFeedbackType: widget.actionHapticFeedbackType,
-                    deleteSemanticsLabel: widget.deleteSemanticsLabel,
-                    bioSemanticsLabel: widget.bioSemanticsLabel,
-                  ),
-                ),
-              ),
-              if (index < GtKeyCellData.values.length - 1)
-                TableRow(children: GtGap.yLg() * 3),
-            ],
-          ],
+        // The table cannot shrink, so on a screen too short for it (an
+        // iPhone Duo's outer screen, or large text) it painted over whatever
+        // follows, such as a form's "Forgot passcode?" footer. It keeps its
+        // width and scales down to the height it is given, never up.
+        child: LayoutBuilder(
+          builder: (context, constraints) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
+              child: _table,
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget get _table => Table(
+    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+    children: [
+      for (final (index, keyRow) in GtKeyCellData.values.indexed) ...[
+        TableRow(
+          children: List.generate(
+            keyRow.length,
+            (index) => GtKeyCell(
+              data: keyRow[index],
+              onSelected: _updateValue,
+              onBioAuth: onBioAuth,
+              bioIcon: widget.bioIcon,
+              enableScaleEffect: widget.enableScaleEffect,
+              pressedScale: widget.pressedScale,
+              keyHapticFeedbackType: widget.keyHapticFeedbackType,
+              actionHapticFeedbackType: widget.actionHapticFeedbackType,
+              deleteSemanticsLabel: widget.deleteSemanticsLabel,
+              bioSemanticsLabel: widget.bioSemanticsLabel,
+            ),
+          ),
+        ),
+        if (index < GtKeyCellData.values.length - 1)
+          TableRow(children: GtGap.yLg() * 3),
+      ],
+    ],
+  );
 }
 
 /// A single key cell within the [GtKeyPadGrid].
