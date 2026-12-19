@@ -42,6 +42,8 @@ class GtSearchField extends GtStatefulWidget {
   final Widget? suffix;
 
   /// An optional semantic label for the clear button.
+  ///
+  /// Defaults to [MaterialLocalizations.clearButtonTooltip], "Clear text".
   final String? clearSemanticLabel;
 
   /// Whether the field is in read-only action mode, initialized via [GtSearchField.forAction].
@@ -55,6 +57,14 @@ class GtSearchField extends GtStatefulWidget {
 
   /// An optional semantic label for the search field.
   final String? _actionSemanticsLabel;
+
+  /// When the field is validated without the app calling
+  /// [FormState.validate].
+  ///
+  /// Under [AutovalidateMode.onUserInteraction], set here or on the enclosing
+  /// [GtForm], the error shows as the value changes and clears once it is
+  /// valid again. Defaults to [AutovalidateMode.disabled].
+  final AutovalidateMode autovalidateMode;
 
   /// Creates a standard editable [GtSearchField].
   const GtSearchField({
@@ -74,6 +84,7 @@ class GtSearchField extends GtStatefulWidget {
     OnPressed? onTap,
     bool readonly = false,
     String? heroTag,
+    this.autovalidateMode = .disabled,
   }) : _readonly = readonly,
        _onTap = onTap,
        _actionSemanticsLabel = null,
@@ -99,6 +110,7 @@ class GtSearchField extends GtStatefulWidget {
     required OnPressed onTap,
     String? semanticsLabel,
     String? heroTag,
+    this.autovalidateMode = .disabled,
   }) : _readonly = true,
        autoFocus = false,
        _onTap = onTap,
@@ -134,7 +146,8 @@ class _GtSearchFieldState extends State<GtSearchField> {
         if (value.text.isEmpty) return const Offstage();
         return GtInkWell(
           role: .button,
-          semanticsLabel: widget.clearSemanticLabel,
+          semanticsLabel:
+              widget.clearSemanticLabel ?? GtA11yStrings.clear(context),
           customBorder: CircleBorder(),
           onTap: () {
             controller.clear();
@@ -150,12 +163,17 @@ class _GtSearchFieldState extends State<GtSearchField> {
       },
     );
     Widget child = GtTextField(
+      autovalidateMode: widget.autovalidateMode,
       isEnabled: widget.isEnabled,
       decoration: widget.decoration ?? context.inputStyles.searchDecoration(),
       helperText: widget.helperText,
       autoCorrect: false,
       autoFocus: widget.autoFocus,
       hintText: widget.hintText,
+      // With no hint the field would have no name at all.
+      semanticsLabel: widget.hintText == null
+          ? GtA11yStrings.search(context)
+          : null,
       controller: controller,
       suffix: widget.suffix ?? suffix,
       prefix:
@@ -170,7 +188,10 @@ class _GtSearchFieldState extends State<GtSearchField> {
       child = GtInkWell(
         onTap: widget._onTap,
         role: .button,
-        semanticsLabel: widget._actionSemanticsLabel,
+        semanticsLabel:
+            widget._actionSemanticsLabel ??
+            widget.hintText ??
+            GtA11yStrings.search(context),
         excludeDescendantSemantics: true,
         child: IgnorePointer(child: child),
       );

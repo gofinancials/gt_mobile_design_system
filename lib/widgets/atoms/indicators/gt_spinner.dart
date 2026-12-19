@@ -76,6 +76,8 @@ class GtSpinner extends GtStatefulWidget {
   State<GtSpinner> createState() => _GtSpinnerState();
 }
 
+/// The state for [GtSpinner], which draws a spinning arc, or a progress arc
+/// when [GtSpinner.value] is set.
 class _GtSpinnerState extends State<GtSpinner> {
   @override
   void initState() {
@@ -97,7 +99,13 @@ class _GtSpinnerState extends State<GtSpinner> {
         // it live means "Loading" is spoken when it enters the tree instead of
         // leaving the screen silently busy. Only when it has something to say.
         liveRegion: widget.semanticsLabel == null ? null : true,
-        container: widget.semanticsLabel == null ? false : true,
+        // A ring with a value is a progress bar, so it reads how far it has
+        // got, such as "40%", rather than nothing.
+        value: switch (widget.value) {
+          final double value => '${(value.clamp(0, 1) * 100).round()}%',
+          null => null,
+        },
+        container: widget.semanticsLabel != null || widget.value != null,
         child: RepaintBoundary(
           child: SizedBox(
             width: widget.size,

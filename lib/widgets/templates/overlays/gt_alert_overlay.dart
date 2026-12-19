@@ -6,7 +6,11 @@ import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 
 /// A utility class for managing and displaying alert overlays in the GT Mobile Design System.
 class GtAlert extends GtOverlay {
+  /// The overlay entry showing the alert. Null while none is up.
   OverlayEntry? _entry;
+
+  /// Whether [_entry] has been put on the overlay, so a second [show] is
+  /// ignored while an alert is up.
   bool _inserted = false;
 
   /// Creates a [GtAlert] instance associated with the given context.
@@ -14,7 +18,9 @@ class GtAlert extends GtOverlay {
 
   /// Displays an alert overlay with the specified [title] and [message].
   ///
-  /// Automatically dismisses after the given [duration] (in milliseconds).
+  /// Automatically dismisses after the given [duration] (in milliseconds),
+  /// except while a screen reader is in use: the alert then stays until its
+  /// close button is pressed, so it is not taken away mid-sentence.
   /// The visual style is determined by the [type] (defaults to [GtNotificationVariant.error]).
   void show(
     String title, {
@@ -22,7 +28,8 @@ class GtAlert extends GtOverlay {
     int duration = 3000,
     GtNotificationVariant? type,
   }) {
-    Duration timeout = duration.milliseconds;
+    final timeout = duration.milliseconds;
+    final accessible = MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
     runThrowableTask(() {
       if (_entry != null || _inserted) return;
       super.closeExistingOverlays();
@@ -37,7 +44,7 @@ class GtAlert extends GtOverlay {
       });
       _inserted = true;
       super.present(entry: _entry!, instance: this);
-      Timer(timeout, close);
+      if (!accessible) Timer(timeout, close);
     }, onError: close);
   }
 
@@ -81,34 +88,38 @@ class GtAlertOverlay extends GtStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      type: .transparency,
-      child: SafeArea(
-        minimum: context.insets.defaultAllInsets,
-        bottom: false,
-        child: RepaintBoundary(
-          child: Column(
-            crossAxisAlignment: .stretch,
-            mainAxisSize: .min,
-            mainAxisAlignment: .start,
-            children: [
-              TweenAnimationBuilder(
-                tween: Tween<double>(begin: -context.width, end: 0),
-                duration: 1.seconds,
-                curve: GtSpringCurves.bouncy,
-                builder: (context, value, child) {
-                  return Transform.translate(
-                    offset: Offset(value, 0),
-                    child: GtNotificationCard(
-                      title: title,
-                      subtitle: message,
-                      onClose: onClose,
-                      variant: type,
-                    ),
-                  );
-                },
-              ),
-            ],
+    // A live region, so a screen reader speaks the alert as it appears
+    // without moving focus to it.
+    return GtLiveRegion(
+      child: Material(
+        type: .transparency,
+        child: SafeArea(
+          minimum: context.insets.defaultAllInsets,
+          bottom: false,
+          child: RepaintBoundary(
+            child: Column(
+              crossAxisAlignment: .stretch,
+              mainAxisSize: .min,
+              mainAxisAlignment: .start,
+              children: [
+                TweenAnimationBuilder(
+                  tween: Tween<double>(begin: -context.width, end: 0),
+                  duration: context.motionDuration(1.seconds),
+                  curve: GtSpringCurves.bouncy,
+                  builder: (context, value, child) {
+                    return Transform.translate(
+                      offset: Offset(value, 0),
+                      child: GtNotificationCard(
+                        title: title,
+                        subtitle: message,
+                        onClose: onClose,
+                        variant: type,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

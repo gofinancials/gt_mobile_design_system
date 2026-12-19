@@ -231,6 +231,7 @@ class GtCard extends GtStatelessWidget {
   /// The semantic variant determining the default background color. Defaults to [GtCardVariant.normal].
   final GtCardVariant variant;
 
+  /// Called when the card is tapped. Null leaves the card non-interactive.
   final OnPressed? onPressed;
 
   /// Whether tactile scale feedback is shown while an interactive card is
@@ -245,6 +246,25 @@ class GtCard extends GtStatelessWidget {
   /// Only announced when [onPressed] makes the card interactive. Leave it null
   /// to let the card's own contents describe it.
   final String? semanticsLabel;
+
+  /// The role the card announces when [onPressed] makes it interactive.
+  ///
+  /// Defaults to [GtSemanticRole.button]. Cards picked from a set, one at a
+  /// time, use [GtSemanticRole.radio] with [isChecked], so a screen reader
+  /// says which one is chosen.
+  final GtSemanticRole? semanticRole;
+
+  /// Whether the card is the chosen one, for [GtSemanticRole.radio] and
+  /// [GtSemanticRole.checkbox].
+  final bool? isChecked;
+
+  /// Whether [onPressed] is left out of the semantics tree.
+  ///
+  /// Set it when the tap is only a visual convenience that a control inside
+  /// the card already offers, such as a card that scrolls itself into view
+  /// around its own button. A screen reader then meets the inner control
+  /// alone rather than a button nested in a button. Defaults to false.
+  final bool excludeTapFromSemantics;
 
   /// Creates a [GtCard].
   const GtCard({
@@ -262,10 +282,16 @@ class GtCard extends GtStatelessWidget {
     super.key,
     this.onPressed,
     this.semanticsLabel,
+    this.semanticRole,
+    this.isChecked,
+    this.excludeTapFromSemantics = false,
     this.enableScaleEffect = true,
     this.pressedScale = GtMotion.cardPressScale,
     required this.child,
   }) : assert(pressedScale > 0 && pressedScale <= 1);
+
+  /// Whether a screen reader is offered [onPressed] as the card's action.
+  bool get isSemanticAction => onPressed != null && !excludeTapFromSemantics;
 
   @override
   Widget build(BuildContext context) {
@@ -289,8 +315,11 @@ class GtCard extends GtStatelessWidget {
         // GestureDetector took no focus and reported no semantics, and it
         // registered a tap handler even when onPressed was null, leaving a
         // dead target that still swallowed touches.
-        role: onPressed == null ? .none : .button,
-        semanticsLabel: onPressed == null ? null : semanticsLabel,
+        role: isSemanticAction ? semanticRole ?? .button : .none,
+        isChecked: isChecked,
+        semanticsLabel: isSemanticAction ? semanticsLabel : null,
+        excludeDescendantSemantics: isSemanticAction && semanticsLabel != null,
+        excludeFromSemantics: excludeTapFromSemantics,
         borderRadius: computedRadius,
         enableScaleEffect: enableScaleEffect,
         pressedScale: pressedScale,
@@ -308,7 +337,7 @@ class GtCard extends GtStatelessWidget {
           ),
           margin: margin,
           padding: padding ?? context.insets.defaultAllInsets,
-          duration: 500.milliseconds,
+          duration: context.motionDuration(500.milliseconds),
           child: child,
         ),
       ),

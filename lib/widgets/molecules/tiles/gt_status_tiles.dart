@@ -109,7 +109,7 @@ class GtIllustratedStepTile extends GtStatelessWidget {
                 title,
                 style: GtTextStyleOverrides.resolve(
                   titleStyle,
-                  style.subHeadM(),
+                  style.labelM(weight: .w600),
                   titleColor,
                 ),
               ),
@@ -117,7 +117,7 @@ class GtIllustratedStepTile extends GtStatelessWidget {
                 subtitle,
                 style: GtTextStyleOverrides.resolve(
                   subtitleStyle,
-                  style.subHeadXs(color: textColors.sub),
+                  style.bodyXs(color: textColors.sub, weight: .w500),
                   subtitleColor,
                 ),
               ),
@@ -137,12 +137,15 @@ class GtIllustratedStepTile extends GtStatelessWidget {
           maintainAnimation: true,
           maintainSize: true,
           maintainState: true,
-          child: GtCheckBox(
-            value: true,
-            onChanged: (_) {},
-            isActive: true,
-            shape: GtCheckBoxShape.circle,
-            activeColor: context.palette.success.base,
+          // A tick, not a control: the tile announces "Completed" instead.
+          child: ExcludeSemantics(
+            child: GtCheckBox(
+              value: true,
+              onChanged: (_) {},
+              isActive: true,
+              shape: GtCheckBoxShape.circle,
+              activeColor: context.palette.success.base,
+            ),
           ),
         ),
       ],
@@ -158,7 +161,14 @@ class GtIllustratedStepTile extends GtStatelessWidget {
       );
     }
 
-    return GtDisabledOverlay(isDone, child: child);
+    return GtDisabledOverlay(
+      isDone,
+      child: GtSemantics(
+        value: isDone ? GtA11yStrings.completed : null,
+        mergeDescendants: true,
+        child: child,
+      ),
+    );
   }
 }
 
@@ -213,6 +223,7 @@ class GtStatusListTile extends GtStatelessWidget {
   /// Optional padding override. Used only when asCard is true
   final EdgeInsetsGeometry? padding;
 
+  /// Whether the tile is wrapped in a card, set by [GtStatusListTile.card].
   final bool _asCard;
 
   /// Creates a standard [GtStatusListTile].
@@ -271,6 +282,7 @@ class GtStatusListTile extends GtStatelessWidget {
             children: [
               GtText(
                 title.upper,
+                semanticsLabel: title,
                 style: GtTextStyleOverrides.resolve(
                   titleStyle,
                   context.textStyles.h7(),
@@ -303,12 +315,15 @@ class GtStatusListTile extends GtStatelessWidget {
       children: [
         Expanded(child: child),
         if (isDone)
-          GtCheckBox(
-            value: true,
-            onChanged: (_) {},
-            isActive: true,
-            shape: GtCheckBoxShape.circle,
-            activeColor: context.palette.success.base,
+          // A tick, not a control: the tile announces "Completed" instead.
+          ExcludeSemantics(
+            child: GtCheckBox(
+              value: true,
+              onChanged: (_) {},
+              isActive: true,
+              shape: GtCheckBoxShape.circle,
+              activeColor: context.palette.success.base,
+            ),
           )
         else
           GtIcon(
@@ -330,11 +345,14 @@ class GtStatusListTile extends GtStatelessWidget {
 
     return GtDisabledOverlay(
       isDone,
-      child: GtInkWell(
-        role: .button,
-        borderRadius: _asCard ? context.borderRadius2Xl : .zero,
-        onTap: onPressed,
-        child: child,
+      child: GtSemantics(
+        value: isDone ? GtA11yStrings.completed : null,
+        child: GtInkWell(
+          role: .button,
+          borderRadius: _asCard ? context.borderRadius2Xl : .zero,
+          onTap: onPressed,
+          child: child,
+        ),
       ),
     );
   }

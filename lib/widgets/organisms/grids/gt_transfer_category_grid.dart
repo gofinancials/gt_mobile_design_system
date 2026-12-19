@@ -79,6 +79,7 @@ class GtTransferCategoryGrid extends GtStatelessWidget
                 padding: cellPadding,
                 label: category.label,
                 onTap: () => controller.select(category),
+                isSelected: category == selectedCategory,
                 child: GtSelectableCard(
                   borderColor: selectedBorderColor,
                   selected: category == selectedCategory,
@@ -86,7 +87,7 @@ class GtTransferCategoryGrid extends GtStatelessWidget
                   onSelect: controller.select,
                   variant: category.variant ?? .featured,
                   child: GtImage(
-                    image: category.image,
+                    image: category.image.adapt(context),
                     width: 48,
                     height: 48,
                     isDecorative: true,
@@ -140,6 +141,13 @@ class GtTransactionCategoryGridCell extends GtStatelessWidget {
   /// The callback triggered when the cell is tapped.
   final OnPressed onTap;
 
+  /// Whether this cell's category is the chosen one.
+  ///
+  /// When set, the cell announces as one of a set of radio buttons with this
+  /// state. Leave it null for a cell that acts rather than chooses, such as
+  /// "Custom".
+  final bool? isSelected;
+
   /// Creates a [GtTransactionCategoryGridCell].
   const GtTransactionCategoryGridCell({
     required this.child,
@@ -150,12 +158,18 @@ class GtTransactionCategoryGridCell extends GtStatelessWidget {
     this.labelColor,
     this.verticalSpacing,
     this.padding,
+    this.isSelected,
   });
 
   @override
   Widget build(BuildContext context) {
+    // The cell is one stop named by its label. The tile inside is a control
+    // of its own, which would otherwise be a second, unnamed stop.
     return GtInkWell(
-      role: .button,
+      role: isSelected == null ? .button : .radio,
+      isChecked: isSelected,
+      semanticsLabel: label,
+      excludeDescendantSemantics: true,
       borderRadius: context.borderRadiusSm,
       onTap: onTap,
       child: Column(

@@ -32,44 +32,57 @@ class GtStatusTrackerStep extends GtStatelessWidget {
     TableCellVerticalAlignment cellAlignment = .top;
     if (!data.subtitle.hasValue) cellAlignment = .middle;
 
-    return IntrinsicHeight(
-      child: Table(
-        defaultVerticalAlignment: cellAlignment,
-        columnWidths: {
-          0: FixedColumnWidth(context.dp(18.px)),
-          1: FixedColumnWidth(context.dp(8.px)),
-          2: FlexColumnWidth(),
-        },
-        children: [
-          TableRow(
-            children: [
-              _StatusNode(data, showAsTerminalSuccess: showAsTerminalSuccess),
-              const SizedBox.shrink(),
-              Column(
-                crossAxisAlignment: .start,
-                mainAxisSize: .min,
-                spacing: context.spacingSm,
-                children: [
-                  GtText(
-                    data.label.upper,
-                    style: context.textStyles.button2s(
-                      color: textColor,
-                      heightPx: 12,
-                    ),
+    // One stop per step: the label, its detail and the state the node shows
+    // by sight.
+    return GtSemantics(
+      value: data.semanticsValue,
+      mergeDescendants: true,
+      child: IntrinsicHeight(
+        child: Table(
+          defaultVerticalAlignment: cellAlignment,
+          columnWidths: {
+            0: FixedColumnWidth(context.dp(18.px)),
+            1: FixedColumnWidth(context.dp(8.px)),
+            2: FlexColumnWidth(),
+          },
+          children: [
+            TableRow(
+              children: [
+                ExcludeSemantics(
+                  child: _StatusNode(
+                    data,
+                    showAsTerminalSuccess: showAsTerminalSuccess,
                   ),
-                  if (data.subtitle.hasValue)
+                ),
+                const SizedBox.shrink(),
+                Column(
+                  crossAxisAlignment: .start,
+                  mainAxisSize: .min,
+                  spacing: context.spacingSm,
+                  children: [
                     GtText(
-                      data.subtitle.value,
-                      style: context.textStyles.bodyXs(
-                        color: subColor,
+                      data.label.upper,
+                      // Read in its own case; capitals can be spelt out.
+                      semanticsLabel: data.label,
+                      style: context.textStyles.button2s(
+                        color: textColor,
                         heightPx: 12,
                       ),
                     ),
-                ],
-              ),
-            ],
-          ),
-        ],
+                    if (data.subtitle.hasValue)
+                      GtText(
+                        data.subtitle.value,
+                        style: context.textStyles.bodyXs(
+                          color: subColor,
+                          heightPx: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -152,7 +165,9 @@ class GtStatusTrackerCompactStep extends GtStatelessWidget {
       subColor = data.subtitleColor!;
     }
 
-    return MergeSemantics(
+    return GtSemantics(
+      value: data.semanticsValue,
+      mergeDescendants: true,
       child: Row(
         crossAxisAlignment: .start,
         spacing: context.dp(9.px),
@@ -163,7 +178,9 @@ class GtStatusTrackerCompactStep extends GtStatelessWidget {
               mainAxisSize: .min,
               spacing: context.spacingSm,
               children: [
-                _CompactStatusNode(data, size: nodeSize),
+                ExcludeSemantics(
+                  child: _CompactStatusNode(data, size: nodeSize),
+                ),
                 if (connectorColor case Color color)
                   _CompactConnector(color: color),
               ],
@@ -178,11 +195,10 @@ class GtStatusTrackerCompactStep extends GtStatelessWidget {
                   Expanded(
                     child: GtText(
                       data.label,
-                      style: context.textStyles.subHeadXs(
+                      style: context.textStyles.bodyXs(
                         weight: .w600,
                         color: palette.text.darkerSub,
                         heightPx: 12,
-                        widthPct: 0,
                       ),
                       maxLines: 1,
                       overflow: .ellipsis,
@@ -191,10 +207,10 @@ class GtStatusTrackerCompactStep extends GtStatelessWidget {
                   if (data.subtitle.hasValue)
                     GtText(
                       data.subtitle.value,
-                      style: context.textStyles.subHeadXs(
+                      style: context.textStyles.bodyXs(
                         color: subColor,
                         heightPx: 12,
-                        widthPct: 0,
+                        weight: .w500,
                       ),
                       maxLines: 1,
                     ),

@@ -330,6 +330,8 @@ class GtAsyncStateSliver extends SingleChildRenderObjectWidget
     );
   }
 
+  /// Creates a [GtAsyncStateSliver] from an [arm] that is already resolved, for
+  /// the factory.
   const GtAsyncStateSliver._({
     super.key,
     required this.task,
@@ -448,8 +450,19 @@ class _GtAsyncStateArmView extends GtStatelessWidget {
     );
 
     final view = switch (arm) {
-      .loading => loading ?? const Center(child: GtSpinner()),
-      .error => error ?? errorWidget,
+      .loading =>
+        loading ??
+            Center(child: GtSpinner(semanticsLabel: GtA11yStrings.loading)),
+      // The error replaces whatever the user was reading, so it is spoken
+      // as it appears.
+      .error => GtAnnouncement(
+        message: [
+          errorTitle,
+          errorSubtitle ?? task.errorMessage,
+        ].where((part) => part.hasValue).join('. '),
+        assertive: true,
+        child: error ?? errorWidget,
+      ),
       .empty => empty ?? emptyWidget,
       _ => const Offstage(),
     };

@@ -32,7 +32,10 @@ class GtLessonSlides extends GtStatefulWidget {
   State<GtLessonSlides> createState() => _GtLessonSlidesState();
 }
 
+/// The state for [GtLessonSlides], which hands the controller its completion
+/// callback and releases it when the viewer goes away.
 class _GtLessonSlidesState extends State<GtLessonSlides> {
+  /// The controller in use, kept so a swapped-in one can release the old one.
   late GtLessonslideController _controller;
 
   @override
@@ -78,11 +81,14 @@ class _GtLessonSlidesState extends State<GtLessonSlides> {
     _controller.reset(notify: false);
   }
 
+  /// Resets the controller and tells the caller the story was cancelled.
   void _cancel() {
     _controller.reset(notify: false);
     widget.onCancel();
   }
 
+  /// The gradient behind the slide: the theme's slide gradient when the slide
+  /// sets neither a color nor a gradient, else the slide's own gradient.
   Gradient? _getGradient(BuildContext context, GtLessonSlideData data) {
     if (data.color == null && data.gradient == null) {
       return context.gradients.slideGradient();
@@ -147,7 +153,17 @@ class _GtLessonSlidesState extends State<GtLessonSlides> {
                 children: [
                   Padding(
                     padding: context.insets.defaultHorizontalInsets,
-                    child: child,
+                    // One position rather than a bar per slide, each read as
+                    // a percentage.
+                    child: Semantics(
+                      container: true,
+                      label: GtA11yStrings.slidePosition(
+                        _controller.currentIndex + 1,
+                        _controller.slides.length,
+                      ),
+                      excludeSemantics: true,
+                      child: child,
+                    ),
                   ),
                   Expanded(
                     child: GtLessonSlide(

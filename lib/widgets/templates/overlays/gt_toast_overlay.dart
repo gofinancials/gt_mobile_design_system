@@ -6,8 +6,18 @@ import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 
 /// A utility class for managing and displaying toast overlays in the GT Mobile Design System.
 class GtToast extends GtOverlay {
+  /// The overlay entry showing the toast. Null while none is up.
   OverlayEntry? _entry;
+
+  /// Whether [_entry] has been put on the overlay, so a second [show] is
+  /// ignored while a toast is up.
   bool _inserted = false;
+
+  /// The least time a toast stays up while a screen reader is in use.
+  ///
+  /// A toast has no close button, and a screen reader may still be reading
+  /// something else when it appears.
+  static const accessibleMinimumDuration = Duration(seconds: 10);
 
   /// Creates a [GtToast] instance associated with the given context.
   GtToast.of(super.context) : super(closableOnNavigation: false);
@@ -15,6 +25,8 @@ class GtToast extends GtOverlay {
   /// Displays a toast overlay with the specified [message].
   ///
   /// Automatically dismisses after the given [duration] (in milliseconds).
+  /// While a screen reader is in use the toast stays for at least
+  /// [accessibleMinimumDuration], so there is time to hear it out.
   /// Can optionally include an [icon] and a visual [type] (defaults to [GtPillVariant.strong]).
   void show(
     String message, {
@@ -23,6 +35,10 @@ class GtToast extends GtOverlay {
     GtPillVariant? type,
   }) {
     Duration timeout = duration.milliseconds;
+    final accessible = MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
+    if (accessible && timeout < accessibleMinimumDuration) {
+      timeout = accessibleMinimumDuration;
+    }
     runThrowableTask(() {
       if (_entry != null || _inserted) return;
       super.closeExistingOverlays();
@@ -72,27 +88,31 @@ class GtToastOverlay extends GtStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      type: .transparency,
-      color: Colors.transparent,
-      child: SafeArea(
-        minimum: context.insets.defaultAllInsets,
-        child: RepaintBoundary(
-          child: TweenAnimationBuilder(
-            tween: Tween<FractionalOffset>(
-              begin: const FractionalOffset(.5, -0.1),
-              end: const FractionalOffset(.5, .02),
+    // A live region, so a screen reader speaks the toast as it appears
+    // without moving focus to it.
+    return GtLiveRegion(
+      child: Material(
+        type: .transparency,
+        color: Colors.transparent,
+        child: SafeArea(
+          minimum: context.insets.defaultAllInsets,
+          child: RepaintBoundary(
+            child: TweenAnimationBuilder(
+              tween: Tween<FractionalOffset>(
+                begin: const FractionalOffset(.5, -0.1),
+                end: const FractionalOffset(.5, .02),
+              ),
+              duration: context.motionDuration(500.milliseconds),
+              curve: GtSpringCurves.bouncy,
+              builder: (context, offset, child) {
+                return GtToastPill(
+                  text: message,
+                  variant: type,
+                  icon: icon,
+                  alignment: offset,
+                );
+              },
             ),
-            duration: 500.milliseconds,
-            curve: GtSpringCurves.bouncy,
-            builder: (context, offset, child) {
-              return GtToastPill(
-                text: message,
-                variant: type,
-                icon: icon,
-                alignment: offset,
-              );
-            },
           ),
         ),
       ),

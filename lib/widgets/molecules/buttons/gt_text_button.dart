@@ -118,6 +118,9 @@ class GtTextButton extends GtButton {
   }
 
   @override
+  String? get textSemanticLabel => text;
+
+  @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final textColor = _textColor(palette);
@@ -159,38 +162,31 @@ class GtTextButton extends GtButton {
               context.resetFocus();
               onPressed();
             },
-      child: GtAnimatedFade(
-        child1: GtButtonText(
-          text.value,
-          textCase: textCase,
-          size: size,
-          disabled: isDisabled,
-          icon: leadingIcon,
-          trailingIcon: trailingIcon,
-          textColor: textColor,
-          alignment: alignment,
-          style: textStyle,
-          textAlign: textAlign,
-          animateChanges: enableLabelAnimation,
-          iconSize: iconSize,
-          iconSpacing: iconSpacing,
+      child: semanticContent(
+        GtAnimatedFade(
+          child1: GtButtonText(
+            text.value,
+            textCase: textCase,
+            size: size,
+            disabled: isDisabled,
+            icon: leadingIcon,
+            trailingIcon: trailingIcon,
+            textColor: textColor,
+            alignment: alignment,
+            style: textStyle,
+            textAlign: textAlign,
+            animateChanges: enableLabelAnimation,
+            iconSize: iconSize,
+            iconSpacing: iconSpacing,
+          ),
+          child2: GtSpinner(color: textColor),
+          showFirst: !isLoading,
         ),
-        child2: GtSpinner(color: textColor),
-        showFirst: !isLoading,
       ),
     );
 
     if (alignment != null) {
       child = Align(alignment: alignment!, child: child);
-    }
-
-    if (computedSemanticLabel != null) {
-      child = Semantics(
-        label: computedSemanticLabel,
-        button: true,
-        excludeSemantics: true,
-        child: child,
-      );
     }
 
     child = GtPressable(

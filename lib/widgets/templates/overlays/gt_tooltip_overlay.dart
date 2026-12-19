@@ -4,15 +4,28 @@ import 'package:flutter/material.dart';
 import 'package:gt_mobile_foundation/foundation.dart';
 import 'package:gt_mobile_ui/gt_mobile_ui.dart';
 
+/// Shows a tooltip card over the page, pointing at the widget that opened it.
+///
+/// Usually opened through [GtTooltipWrapper]. A screen reader treats the
+/// tooltip as a new context: it reads the title, keeps focus inside the card
+/// until it is closed, and closes it with its dismiss gesture.
 class GtTooltip extends GtOverlay {
+  /// The overlay entry while the tooltip is shown.
   OverlayEntry? _entry;
+
+  /// Whether [_entry] is in the overlay.
   bool _inserted = false;
 
+  /// Creates a [GtTooltip] for the overlay above [context].
   GtTooltip.of(super.context);
 
+  /// Shows a tooltip with [title] and [message] beside the anchor.
+  ///
+  /// [anchorWidget] is drawn again above the scrim, over the original found
+  /// through [anchorContext], so it stays visible while the page dims.
   void show(
     String title, {
-    required message,
+    required String message,
     required Widget anchorWidget,
     required BuildContext anchorContext,
   }) {
@@ -22,29 +35,34 @@ class GtTooltip extends GtOverlay {
 
       _entry = buildEntry((context) {
         final pos = anchorContext.overlayPosition(context);
-        return GestureDetector(
-          onTap: close,
-          // A dismiss scrim rather than a control; the tooltip carries its
-          // own close action.
-          excludeFromSemantics: true,
-          child: Semantics(
-            // A tooltip is a new context laid over the page. Without route
-            // semantics it appears with no announcement and the user's
-            // focus stays behind it.
-            scopesRoute: true,
-            namesRoute: true,
-            explicitChildNodes: true,
-            label: title,
-            child: Material(
-              color: context.palette.bg.strong.setOpacity(0.17),
-              child: GtTooltipWidget(
-                title,
-                message: message,
-                anchorPosition: pos.anchorPosition,
-                anchorRect: pos.anchorRect,
-                onClose: close,
-                anchorWidget: anchorWidget,
-                overlayBoxConstraints: pos.overlayBoxConstraints,
+        // Hides the page behind from a screen reader, so focus stays in the
+        // tooltip until it is closed.
+        return BlockSemantics(
+          child: GestureDetector(
+            onTap: close,
+            // A dismiss scrim rather than a control; the tooltip carries its
+            // own close action.
+            excludeFromSemantics: true,
+            child: Semantics(
+              // A tooltip is a new context laid over the page. Without route
+              // semantics it appears with no announcement and the user's
+              // focus stays behind it.
+              scopesRoute: true,
+              namesRoute: true,
+              explicitChildNodes: true,
+              label: title,
+              onDismiss: close,
+              child: Material(
+                color: context.palette.bg.strong.setOpacity(0.17),
+                child: GtTooltipWidget(
+                  title,
+                  message: message,
+                  anchorPosition: pos.anchorPosition,
+                  anchorRect: pos.anchorRect,
+                  onClose: close,
+                  anchorWidget: anchorWidget,
+                  overlayBoxConstraints: pos.overlayBoxConstraints,
+                ),
               ),
             ),
           ),
@@ -55,6 +73,7 @@ class GtTooltip extends GtOverlay {
     }, onError: close);
   }
 
+  /// Closes the tooltip, if it is shown.
   @override
   close() {
     tryRunThrowableTask(() {
@@ -67,15 +86,31 @@ class GtTooltip extends GtOverlay {
   }
 }
 
+/// The card, pointer and redrawn anchor that [GtTooltip] lays over the page.
 class GtTooltipWidget extends GtStatelessWidget {
+  /// The tooltip's title.
   final String title;
+
+  /// The tooltip's explanation, beneath [title].
   final String message;
+
+  /// The anchor's top-left corner in the overlay.
   final Offset anchorPosition;
+
+  /// The anchor's bounds in the overlay.
   final Rect anchorRect;
+
+  /// Called when the card's close button is pressed.
   final OnPressed onClose;
+
+  /// The anchor, drawn again over the scrim. It is hidden from screen
+  /// readers, which already read it on the page.
   final Widget anchorWidget;
+
+  /// The constraints the overlay lays its content out in.
   final BoxConstraints overlayBoxConstraints;
 
+  /// Creates a [GtTooltipWidget].
   const GtTooltipWidget(
     this.title, {
     required this.message,
@@ -114,7 +149,10 @@ class GtTooltipWidget extends GtStatelessWidget {
       constraints: overlayBoxConstraints,
       child: Stack(
         children: [
-          Positioned.fromRect(rect: anchorRect, child: anchorWidget),
+          Positioned.fromRect(
+            rect: anchorRect,
+            child: ExcludeSemantics(child: anchorWidget),
+          ),
           Positioned(
             top: isCloserToTop ? topPositionForTip : null,
             bottom: !isCloserToTop ? bottomPositionForTip : null,
@@ -157,25 +195,46 @@ class GtTooltipWidget extends GtStatelessWidget {
   }
 }
 
+/// Opens a [GtTooltip] about [child] when it is tapped.
+///
+/// A screen reader meets [child] as a button named by [semanticsLabel], which
+/// opens the tooltip.
 class GtTooltipWrapper extends GtStatefulWidget {
+  /// The widget the tooltip explains, such as an info icon.
   final Widget child;
+
+  /// The tooltip's title.
   final String tooltipTitle;
+
+  /// The tooltip's explanation.
   final String tooltipMessage;
 
+  /// The name a screen reader gives the trigger, already localised.
+  ///
+  /// Defaults to [tooltipTitle], so an info icon beside "Transfer limit"
+  /// reads as "Transfer limit, button".
+  final String? semanticsLabel;
+
+  /// Creates a [GtTooltipWrapper].
   const GtTooltipWrapper({
     super.key,
     required this.child,
     required this.tooltipTitle,
     required this.tooltipMessage,
+    this.semanticsLabel,
   });
 
   @override
   State<StatefulWidget> createState() => _GtTooltipWrapperState();
 }
 
+/// The state for [GtTooltipWrapper], which owns the tooltip and closes it
+/// when the route changes.
 class _GtTooltipWrapperState extends State<GtTooltipWrapper> with RouteAware {
+  /// The tooltip, created after the first frame.
   GtTooltip? _tooltip;
 
+  /// Closes the tooltip, if it is shown.
   void _closeTooltip() => _tooltip?.close();
 
   @override
@@ -212,17 +271,29 @@ class _GtTooltipWrapperState extends State<GtTooltipWrapper> with RouteAware {
             if (_tooltip != null) return;
             _tooltip = GtTooltip.of(context);
           });
-          return GestureDetector(
-            key: Key("gt-tooltip-getsture-detector"),
-            onTapDown: (details) {
-              _tooltip?.show(
-                widget.tooltipTitle,
-                message: widget.tooltipMessage,
-                anchorWidget: widget.child,
-                anchorContext: context,
-              );
-            },
-            child: widget.child,
+          void show() {
+            _tooltip?.show(
+              widget.tooltipTitle,
+              message: widget.tooltipMessage,
+              anchorWidget: widget.child,
+              anchorContext: context,
+            );
+          }
+
+          // A named button for screen readers; the bare tap-down detector
+          // offered neither a role nor a name.
+          return Semantics(
+            container: true,
+            button: true,
+            label: widget.semanticsLabel ?? widget.tooltipTitle,
+            excludeSemantics: true,
+            onTap: show,
+            child: GestureDetector(
+              key: Key("gt-tooltip-getsture-detector"),
+              excludeFromSemantics: true,
+              onTapDown: (_) => show(),
+              child: widget.child,
+            ),
           );
         },
       ),

@@ -63,6 +63,11 @@ class GtConfirmationScaffold extends GtStatelessWidget {
   /// If null, defaults to [GtIcons.shareIos].
   final IconData? shareIcon;
 
+  /// The name a screen reader announces for the share button.
+  ///
+  /// Defaults to [GtA11yStrings.share], "Share".
+  final String? shareSemanticsLabel;
+
   /// The size configuration for the app bar [title]. Defaults to
   /// [GtAppBarTitleSize.small].
   final GtAppBarTitleSize titleSize;
@@ -77,6 +82,7 @@ class GtConfirmationScaffold extends GtStatelessWidget {
     required this.onClose,
     this.onShare,
     this.shareIcon,
+    this.shareSemanticsLabel,
     this.titleSize = .small,
   });
 
@@ -88,6 +94,7 @@ class GtConfirmationScaffold extends GtStatelessWidget {
       trailing = GtIconButton(
         icon: shareIcon ?? GtIcons.shareSolid,
         onPressed: onShare!,
+        semanticLabel: shareSemanticsLabel ?? GtA11yStrings.share,
         contentPadding: .zero,
         iconColor: context.palette.icon.strong,
         color: context.palette.staticColors.transparent,
