@@ -88,7 +88,11 @@ class _PeoplePage extends StatelessWidget {
                   children: [
                     GtSharedElement(
                       tag: ('person', name),
-                      child: GtTransactionLeading(name, isDecorative: true),
+                      child: GtTransactionLeading(
+                        name,
+                        size: 38,
+                        isDecorative: true,
+                      ),
                     ),
                     Expanded(
                       child: GtText(name, style: context.textStyles.labelS()),
