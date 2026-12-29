@@ -399,7 +399,7 @@ class _GtTrayState extends State<GtTray> with SingleTickerProviderStateMixin {
 
   /// Collapses the tray in place of leaving the page.
   void _onPopRequest(bool didPop, Object? _) {
-    if (didPop) return;
+    if (didPop || !_isModal) return;
     _controller.collapse();
   }
 

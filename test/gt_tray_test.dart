@@ -36,6 +36,7 @@ void main() {
     bool showScrim = true,
     bool reduceMotion = false,
     bool ownController = false,
+    bool pageCanPop = true,
     double? expandedExtent = _expanded,
   }) {
     return GtThemeProvider(
@@ -53,6 +54,7 @@ void main() {
           '/tray': (_) => Scaffold(
             body: Stack(
               children: [
+                PopScope(canPop: pageCanPop, child: const SizedBox()),
                 Column(
                   children: [
                     const SizedBox(height: 40),
@@ -433,6 +435,17 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Home'), findsOneWidget);
+    });
+
+    testWidgets('stays dismissed when the page itself refuses to go back', (
+      tester,
+    ) async {
+      await pumpTray(tester, app(pageCanPop: false));
+      controller.dismiss();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(controller.value, GtTrayState.dismissed);
     });
 
     testWidgets('takes focus, and Escape gives it back', (tester) async {
