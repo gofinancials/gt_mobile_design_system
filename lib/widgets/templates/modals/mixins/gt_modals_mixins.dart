@@ -222,4 +222,27 @@ mixin GtBottomSheetMixin {
       useRootNavigator: useRootNavigator,
     ).present(context);
   }
+
+  /// Displays a floating sheet that walks through a flow, opening on
+  /// [initialStep].
+  ///
+  /// The sheet's height follows each step, and going back returns to the
+  /// previous one. See [GtStepSheet] for how it closes.
+  /// Returns a [Future] that resolves to the value `T` passed when popping the sheet.
+  Future<T?> showStepSheet<T>(
+    BuildContext context, {
+    required GtSheetStep initialStep,
+    bool isDismissable = true,
+    bool canDragToClose = true,
+    bool useRootNavigator = true,
+    double maxHeightFraction = .9,
+  }) async {
+    return GtStepSheet<T>(
+      initialStep: initialStep,
+      isDismissable: isDismissable,
+      canDragToClose: canDragToClose,
+      useRootNavigator: useRootNavigator,
+      maxHeightFraction: maxHeightFraction,
+    ).present(context);
+  }
 }

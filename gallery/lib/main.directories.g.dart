@@ -339,6 +339,8 @@ import 'package:gallery/templates/modals/gt_bottom_modal.dart'
     as _gallery_templates_modals_gt_bottom_modal;
 import 'package:gallery/templates/modals/gt_bottom_sheet.dart'
     as _gallery_templates_modals_gt_bottom_sheet;
+import 'package:gallery/templates/modals/gt_step_sheet_usecase.dart'
+    as _gallery_templates_modals_gt_step_sheet_usecase;
 import 'package:gallery/templates/modals/gt_success_rate_modal_usecase.dart'
     as _gallery_templates_modals_gt_success_rate_modal_usecase;
 import 'package:gallery/templates/nav_aware/gt_activity_state_usecase.dart'
@@ -2818,6 +2820,16 @@ final directories = <_widgetbook.WidgetbookNode>[
                     name: 'GtBottomSheet',
                     builder: _gallery_templates_modals_gt_bottom_sheet
                         .playgroundGtBottomSheetUseCase,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'GtStepSheet',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'GtStepSheet',
+                    builder: _gallery_templates_modals_gt_step_sheet_usecase
+                        .playgroundGtStepSheetUseCase,
                   ),
                 ],
               ),
