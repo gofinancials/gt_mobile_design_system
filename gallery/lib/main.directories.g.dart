@@ -47,6 +47,8 @@ import 'package:gallery/atoms/media/gt_svg_usecase.dart'
     as _gallery_atoms_media_gt_svg_usecase;
 import 'package:gallery/atoms/motion/gt_motion_usecase.dart'
     as _gallery_atoms_motion_gt_motion_usecase;
+import 'package:gallery/atoms/motion/gt_shared_element_usecase.dart'
+    as _gallery_atoms_motion_gt_shared_element_usecase;
 import 'package:gallery/atoms/pallette.dart' as _gallery_atoms_pallette;
 import 'package:gallery/atoms/shadows.dart' as _gallery_atoms_shadows;
 import 'package:gallery/atoms/spacers/gt_divider.dart'
@@ -711,6 +713,16 @@ final directories = <_widgetbook.WidgetbookNode>[
                     name: 'Motion primitives',
                     builder: _gallery_atoms_motion_gt_motion_usecase
                         .playgroundGtMotionUseCase,
+                  ),
+                ],
+              ),
+              _widgetbook.WidgetbookComponent(
+                name: 'GtSharedElement',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'Shared element',
+                    builder: _gallery_atoms_motion_gt_shared_element_usecase
+                        .playgroundGtSharedElementUseCase,
                   ),
                 ],
               ),
