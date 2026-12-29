@@ -401,6 +401,8 @@ import 'package:gallery/templates/state/gt_async_state_body_usecase.dart'
     as _gallery_templates_state_gt_async_state_body_usecase;
 import 'package:gallery/templates/state/gt_async_state_sliver_usecase.dart'
     as _gallery_templates_state_gt_async_state_sliver_usecase;
+import 'package:gallery/templates/trays/gt_tray_usecase.dart'
+    as _gallery_templates_trays_gt_tray_usecase;
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 
 final directories = <_widgetbook.WidgetbookNode>[
@@ -3281,6 +3283,21 @@ final directories = <_widgetbook.WidgetbookNode>[
                     builder:
                         _gallery_templates_state_gt_async_state_sliver_usecase
                             .playgroundGtAsyncStateSliverUseCase,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          _widgetbook.WidgetbookFolder(
+            name: 'trays',
+            children: [
+              _widgetbook.WidgetbookComponent(
+                name: 'GtTray',
+                useCases: [
+                  _widgetbook.WidgetbookUseCase(
+                    name: 'GtTray',
+                    builder: _gallery_templates_trays_gt_tray_usecase
+                        .playgroundGtTrayUseCase,
                   ),
                 ],
               ),
