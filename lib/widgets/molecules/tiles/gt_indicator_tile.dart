@@ -43,12 +43,38 @@ class GtIndicatorTile extends GtStatelessWidget {
   /// Custom padding to apply to the tile.
   final EdgeInsetsGeometry? padding;
 
+  /// The most lines the [title] may take, after which it ends in an
+  /// ellipsis.
+  ///
+  /// When `null`, the default, the title wraps onto as many lines as it needs.
+  final int? titleMaxLines;
+
   /// Horizontal gap between [icon], the title and [trailing], in **design
   /// pixels**.
   ///
   /// When `null`, uses [BuildContext.spacingLg] (~16dp). Otherwise passed
   /// through [BuildContext.dp] via [num.px].
   final double? spacingPx;
+
+  /// The role the row announces: the role of the indicator it carries.
+  ///
+  /// When set, the row is one stop for screen readers, named by [title] and
+  /// [subtitle] and carrying [isChecked] or [isToggled], so the indicator
+  /// inside is not a second, unnamed stop. Leave it null for a plain row,
+  /// which announces as a button.
+  final GtSemanticRole? semanticRole;
+
+  /// Whether the indicator is checked, for [GtSemanticRole.checkbox] and
+  /// [GtSemanticRole.radio].
+  final bool? isChecked;
+
+  /// Whether the indicator is on, for [GtSemanticRole.toggle].
+  final bool? isToggled;
+
+  /// Whether the row can be operated. Defaults to true.
+  ///
+  /// When false, a screen reader announces it as unavailable.
+  final bool isEnabled;
 
   /// Creates a [GtIndicatorTile].
   const GtIndicatorTile(
@@ -63,6 +89,11 @@ class GtIndicatorTile extends GtStatelessWidget {
     this.subtitleStyle,
     this.padding,
     this.spacingPx,
+    this.titleMaxLines,
+    this.semanticRole,
+    this.isChecked,
+    this.isToggled,
+    this.isEnabled = true,
   });
 
   @override
@@ -74,8 +105,9 @@ class GtIndicatorTile extends GtStatelessWidget {
 
     final text = GtText(
       title,
-      style: titleStyle ?? context.textStyles.subHeadS(),
-      maxLines: 1,
+      style: titleStyle ?? context.textStyles.labelS(weight: .w600),
+      maxLines: titleMaxLines,
+      overflow: titleMaxLines == null ? null : .ellipsis,
       textAlign: TextAlign.start,
     );
 
@@ -99,8 +131,19 @@ class GtIndicatorTile extends GtStatelessWidget {
       );
     }
 
+    // With a role, the row speaks for its indicator as one stop. A footer
+    // may hold controls of its own, so it keeps the row's children.
+    final speaksForIndicator = semanticRole != null && footer == null;
+
     return GtInkWell(
-      role: .button,
+      role: semanticRole ?? .button,
+      isChecked: isChecked,
+      isToggled: isToggled,
+      isEnabled: isEnabled,
+      semanticsLabel: speaksForIndicator
+          ? [title, ?subtitle].where((it) => it.isNotEmpty).join('\n')
+          : null,
+      excludeDescendantSemantics: speaksForIndicator,
       borderRadius: .zero,
       onTap: onTap,
       child: Padding(

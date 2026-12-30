@@ -105,6 +105,11 @@ mixin GtBottomModalMixin {
   /// the navigator — needs the [Route] itself. Reading it here is exact, where
   /// guessing at the top of a route observer's stack is not. Builders re-run,
   /// so [onRoute] may be called more than once with the same route.
+  ///
+  /// Focus is reset before the push. Flutter keeps a text field's focus under
+  /// a modal and hands it back when the route pops, so a modal opened from
+  /// anything but a DS button (which resets focus on press) would have the
+  /// keyboard rise over it, or over the form once it closes.
   Future<T?> _showModal<T>(
     BuildContext context, {
     required Widget modal,
@@ -112,6 +117,7 @@ mixin GtBottomModalMixin {
     OnChanged<Route<dynamic>>? onRoute,
   }) {
     GtOverlay.closeCurrentOverlays();
+    context.resetFocus();
 
     if (!context.isMobile) {
       // On iOS and macOS [showAdaptiveDialog] pushes a `CupertinoDialogRoute`,
@@ -214,6 +220,29 @@ mixin GtBottomSheetMixin {
       maxChildSize: maxChildSize,
       floating: floating,
       useRootNavigator: useRootNavigator,
+    ).present(context);
+  }
+
+  /// Displays a floating sheet that walks through a flow, opening on
+  /// [initialStep].
+  ///
+  /// The sheet's height follows each step, and going back returns to the
+  /// previous one. See [GtStepSheet] for how it closes.
+  /// Returns a [Future] that resolves to the value `T` passed when popping the sheet.
+  Future<T?> showStepSheet<T>(
+    BuildContext context, {
+    required GtSheetStep initialStep,
+    bool isDismissable = true,
+    bool canDragToClose = true,
+    bool useRootNavigator = true,
+    double maxHeightFraction = .9,
+  }) async {
+    return GtStepSheet<T>(
+      initialStep: initialStep,
+      isDismissable: isDismissable,
+      canDragToClose: canDragToClose,
+      useRootNavigator: useRootNavigator,
+      maxHeightFraction: maxHeightFraction,
     ).present(context);
   }
 }

@@ -11,3 +11,4 @@ export 'scroll_views/scroll_views.dart';
 export 'shimmers/shimmers.dart';
 export 'slides/slides.dart';
 export 'state/state.dart';
+export 'trays/trays.dart';

@@ -76,6 +76,12 @@ class GtSummaryScaffold extends GtStatelessWidget {
   /// supplied.
   final IconData? secondaryIcon;
 
+  /// The name a screen reader announces for the [secondaryIcon] button.
+  ///
+  /// The button draws only an icon, so supply this whenever
+  /// [onSecondaryAction] is set, or a screen reader announces just "Button".
+  final String? secondarySemanticsLabel;
+
   /// Callback executed when the secondary button is pressed.
   final OnPressed? onSecondaryAction;
 
@@ -109,6 +115,7 @@ class GtSummaryScaffold extends GtStatelessWidget {
     this.onBack,
     this.titleStyle = .appBar,
     this.secondaryIcon,
+    this.secondarySemanticsLabel,
     this.onSecondaryAction,
     this.isActionDisabled = false,
     this.isActionLoading = false,
@@ -151,6 +158,7 @@ class GtSummaryScaffold extends GtStatelessWidget {
             key: const Key('summary-secondary-action'),
             icon: secondaryIcon!,
             onPressed: onSecondaryAction!,
+            semanticLabel: secondarySemanticsLabel,
             variant: .secondary,
             shape: .square,
             isDisabled: isActionDisabled || isActionLoading,
@@ -159,19 +167,10 @@ class GtSummaryScaffold extends GtStatelessWidget {
       );
     }
 
-    Widget headlineBody = GtSummaryBody(
-      key: body.key,
-      amount: body.amount,
-      sections: body.sections,
-      controller: body.controller,
-      physics: body.physics,
-      amountStyle: body.amountStyle,
-      amountCaption: body.amountCaption,
-      title: title,
-      description: body.description,
-    );
-
-    Widget content = titleStyle.isHeadline ? headlineBody : body;
+    Widget content = body;
+    if (titleStyle.isHeadline) {
+      content = GtSummaryTitleScope(title: title, child: content);
+    }
     if (isLoading) {
       content = GtSkeleton(
         semanticsLabel: loadingSemanticsLabel,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:gt_mobile_foundation/foundation.dart';
 import 'package:gt_mobile_ui/gt_mobile_ui.dart';
@@ -46,8 +47,15 @@ class GtLessonSlide extends GtStatefulWidget {
   State<GtLessonSlide> createState() => _GtLessonSlideState();
 }
 
+/// The state for [GtLessonSlide], which also offers its touch gestures to
+/// screen readers as named actions.
 class _GtLessonSlideState extends State<GtLessonSlide> {
+  /// Holds keyboard focus, so the slide answers the space and arrow keys.
   late final FocusNode _focusNode;
+
+  /// Whether the slide was paused through its screen-reader action, so the
+  /// action offered next is Resume.
+  bool _paused = false;
 
   /// Read live rather than cached in [initState].
   ///
@@ -68,12 +76,15 @@ class _GtLessonSlideState extends State<GtLessonSlide> {
     super.dispose();
   }
 
+  /// Pauses the slide while the space bar is held, as a long press does.
   void _handleKeyDown(KeyEvent event) {
     final key = event.logicalKey;
     if (key != LogicalKeyboardKey.space) return;
     widget.onLongPressDown();
   }
 
+  /// Goes back on the left arrow, forward on the right arrow, and resumes the
+  /// slide when the space bar is released.
   void _handleKeyUp(KeyEvent event) {
     final key = event.logicalKey;
     switch (key) {
@@ -90,85 +101,117 @@ class _GtLessonSlideState extends State<GtLessonSlide> {
     }
   }
 
+  /// Pauses the slide for a screen reader, which cannot hold a long press.
+  void _pause() {
+    widget.onLongPressDown();
+    setState(() => _paused = true);
+  }
+
+  /// Resumes the slide paused by [_pause].
+  void _resume() {
+    widget.onLongPressUp();
+    setState(() => _paused = false);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return KeyboardListener(
-      focusNode: _focusNode,
-      autofocus: true,
-      onKeyEvent: (event) {
-        if (event is KeyDownEvent) _handleKeyDown(event);
-        if (event is KeyUpEvent) _handleKeyUp(event);
+    final onSwipeDown = widget.onSwipeDown;
+
+    // The touch zones split the slide at 45% of its width, and a screen
+    // reader's double tap lands in the middle, so it could only ever go
+    // forward. The gestures are offered as named actions instead.
+    return Semantics(
+      container: true,
+      customSemanticsActions: {
+        CustomSemanticsAction(label: GtA11yStrings.previousSlide):
+            widget.onTapPrev,
+        CustomSemanticsAction(label: GtA11yStrings.nextSlide): widget.onTapNext,
+        if (_paused)
+          CustomSemanticsAction(label: GtA11yStrings.resume): _resume
+        else
+          CustomSemanticsAction(label: GtA11yStrings.pause): _pause,
       },
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return GestureDetector(
-            behavior: .opaque,
-            onLongPressDown: (details) => widget.onLongPressDown(),
-            onLongPressUp: widget.onLongPressUp,
-            onTapDown: (details) {
-              final x = details.localPosition.dx;
-              final isLeft = x < (constraints.maxWidth * .45);
-              if (isLeft) return widget.onTapPrev();
-              widget.onTapNext();
-            },
-            onVerticalDragEnd: (details) {
-              final velocity = details.primaryVelocity ?? 0;
-              if (velocity > 100) {
-                widget.onSwipeDown?.call();
-              }
-            },
-            child: Column(
-              crossAxisAlignment: .stretch,
-              children: [
-                const GtGap.ySectionLg(),
-                GtLessonSlideTitle(
-                  data.header,
-                  key: ValueKey(('title', data.header)),
-                  color: data.contentColor,
-                ),
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      return switch (data.slideType) {
-                        .image => GtImage(
-                          key: ValueKey(('img', data.media)),
-                          fit: .contain,
-                          useDefaultSize: false,
-                          alignment: data.imageAlignment ?? .center,
-                          width: data.imageSize,
-                          height: data.imageSize,
-                          image: data.media as AppImageData,
-                          isDecorative: true,
-                        ),
-                        .text => SingleChildScrollView(
-                          padding: context.insets.symmetricDp(
-                            vertical: 20.px,
-                            horizontal: 16.px,
+      onDismiss: onSwipeDown,
+      child: KeyboardListener(
+        focusNode: _focusNode,
+        autofocus: true,
+        onKeyEvent: (event) {
+          if (event is KeyDownEvent) _handleKeyDown(event);
+          if (event is KeyUpEvent) _handleKeyUp(event);
+        },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return GestureDetector(
+              behavior: .opaque,
+              excludeFromSemantics: true,
+              onLongPressDown: (details) => widget.onLongPressDown(),
+              onLongPressUp: widget.onLongPressUp,
+              onTapDown: (details) {
+                final x = details.localPosition.dx;
+                final isLeft = x < (constraints.maxWidth * .45);
+                if (isLeft) return widget.onTapPrev();
+                widget.onTapNext();
+              },
+              onVerticalDragEnd: (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                if (velocity > 100) {
+                  widget.onSwipeDown?.call();
+                }
+              },
+              child: Column(
+                crossAxisAlignment: .stretch,
+                children: [
+                  const GtGap.ySectionLg(),
+                  GtLessonSlideTitle(
+                    data.header,
+                    key: ValueKey(('title', data.header)),
+                    color: data.contentColor,
+                  ),
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        return switch (data.slideType) {
+                          .image => GtImage(
+                            key: ValueKey(('img', data.media)),
+                            fit: .contain,
+                            useDefaultSize: false,
+                            alignment: data.imageAlignment ?? .center,
+                            width: data.imageSize,
+                            height: data.imageSize,
+                            image: data.media as AppImageData,
+                            semanticsLabel: data.imageSemanticsLabel,
+                            isDecorative: data.imageSemanticsLabel == null,
                           ),
-                          child: Center(
-                            child: GtRichText(
-                              data.text,
-                              key: ValueKey(('txt', data.text)),
-                              textAlign: .center,
-                              style: context.textStyles.bodyM(
-                                color: data.contentColor,
+                          .text => SingleChildScrollView(
+                            padding: context.insets.symmetricDp(
+                              vertical: 20.px,
+                              horizontal: 16.px,
+                            ),
+                            child: Center(
+                              child: GtRichText(
+                                data.text,
+                                key: ValueKey(('txt', data.text)),
+                                textAlign: .center,
+                                style: context.textStyles.bodyM(
+                                  color: data.contentColor,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        .audioVisual => GtLessonSlideMedia(
-                          data.media as AppAvData,
-                          key: ValueKey(('media', data.media)),
-                          controller: widget.controller,
-                        ),
-                      };
-                    },
+                          .audioVisual => GtLessonSlideMedia(
+                            data.media as AppAvData,
+                            key: ValueKey(('media', data.media)),
+                            controller: widget.controller,
+                          ),
+                        };
+                      },
+                    ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -189,7 +232,7 @@ class GtLessonSlideBackground extends GtStatelessWidget {
         begin: data.animate ? .zero : data.offset,
         end: data.offset,
       ),
-      duration: 500.milliseconds,
+      duration: context.motionDuration(500.milliseconds),
       builder: (_, offset, child) {
         final matrix = Matrix4.diagonal3Values(1, 1, 1)
           ..translateByDouble(offset.dx, offset.dy, 0, 1)
@@ -230,6 +273,8 @@ class GtLessonSlideMedia extends GtStatefulWidget {
   State<GtLessonSlideMedia> createState() => _GtLessonSlideMediaState();
 }
 
+/// The state for [GtLessonSlideMedia], which plays the media while the app is
+/// in the foreground and pauses it otherwise.
 class _GtLessonSlideMediaState extends State<GtLessonSlideMedia>
     with WidgetsBindingObserver {
   @override
@@ -304,7 +349,7 @@ class GtLessonSlideTitle extends GtStatelessWidget {
   Widget build(BuildContext context) {
     final styles = context.textStyles;
     final titleStyle = styles.h5(color: color);
-    final subStyle = styles.subHeadS(color: color);
+    final subStyle = styles.labelS(color: color, weight: .w500);
 
     return Padding(
       padding: context.insets.defaultHorizontalInsets,

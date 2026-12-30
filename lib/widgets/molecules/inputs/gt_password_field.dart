@@ -33,12 +33,27 @@ class GtPasswordField extends GtStatefulWidget {
   final TextInputAction action;
 
   /// A semantic label for the show password button.
+  ///
+  /// Defaults to [GtA11yStrings.showPassword], "Show password".
   final String? showPasswordSemanticLabel;
 
   /// A semantic label for the hide password button.
+  ///
+  /// Defaults to [GtA11yStrings.hidePassword], "Hide password".
   final String? hidePasswordSemanticLabel;
 
+  /// The hints a password manager uses to offer a saved password.
+  ///
+  /// Defaults to `[AutofillHints.password]`.
   final List<String>? autofillHints;
+
+  /// When the field is validated without the app calling
+  /// [FormState.validate].
+  ///
+  /// Under [AutovalidateMode.onUserInteraction], set here or on the enclosing
+  /// [GtForm], the error shows as the value changes and clears once it is
+  /// valid again. Defaults to [AutovalidateMode.disabled].
+  final AutovalidateMode autovalidateMode;
 
   /// Creates a new [GtPasswordField].
   const GtPasswordField({
@@ -54,13 +69,18 @@ class GtPasswordField extends GtStatefulWidget {
     super.key,
     this.decoration,
     this.autofillHints = const [AutofillHints.password],
+    this.autovalidateMode = .disabled,
   });
 
   @override
   State<StatefulWidget> createState() => _GtPasswordFieldState();
 }
 
+/// The state for [GtPasswordField], which tracks whether the password is
+/// hidden.
 class _GtPasswordFieldState extends State<GtPasswordField> {
+  /// Whether the password is hidden, which the visibility toggle flips.
+  /// Starts hidden.
   late ValueNotifier<bool> hidePass;
 
   @override
@@ -82,6 +102,7 @@ class _GtPasswordFieldState extends State<GtPasswordField> {
       builder: (passwordHidden) {
         final icon = passwordHidden ? GtIcons.eyeOpen : GtIcons.eyeClosed;
         return GtTextField(
+          autovalidateMode: widget.autovalidateMode,
           decoration: widget.decoration,
           autoCorrect: false,
           label: widget.label,
@@ -99,8 +120,9 @@ class _GtPasswordFieldState extends State<GtPasswordField> {
           suffix: GtInkWell(
             role: .button,
             semanticsLabel: passwordHidden
-                ? widget.showPasswordSemanticLabel
-                : widget.hidePasswordSemanticLabel,
+                ? widget.showPasswordSemanticLabel ?? GtA11yStrings.showPassword
+                : widget.hidePasswordSemanticLabel ??
+                      GtA11yStrings.hidePassword,
             borderRadius: context.borderRadiusXl,
             child: RepaintBoundary(
               child: GtAnimatedSwitcher(

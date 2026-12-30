@@ -47,6 +47,9 @@ class GtRichText extends GtStatelessWidget {
   final TextOverflow? textOverflow;
 
   /// The raw string containing the text and any HTML-like styling tags.
+  ///
+  /// A text wrapped whole in one of the `<h1>` to `<h6>` tags is announced
+  /// by screen readers as a heading of that level.
   final String? text;
 
   /// The color used to style automatically detected hashtags (`<ht>` tags). Defaults to the highlighted base color.
@@ -207,6 +210,22 @@ class GtRichText extends GtStatelessWidget {
     if (context.inSkeleton) {
       child = GtBone(child: child);
     }
+
+    // The h1 to h6 tags only restyle the run they wrap. Where one wraps the
+    // whole text, the text is that heading, so it is announced as one.
+    if (_headingLevel(text) case final level?) {
+      child = GtSemantics(role: .heading, headingLevel: level, child: child);
+    }
     return child;
+  }
+
+  /// The level of the h1 to h6 tag that wraps all of [text], or null when
+  /// none does.
+  static int? _headingLevel(String? text) {
+    if (text == null) return null;
+    final match = RegExp(
+      r'^\s*<h([1-6])>(?:(?!</?h[1-6]>)[\s\S])*</h\1>\s*$',
+    ).firstMatch(text);
+    return match == null ? null : int.parse(match.group(1)!);
   }
 }

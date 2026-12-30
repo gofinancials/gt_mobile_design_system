@@ -47,6 +47,18 @@ class GtKeyPadGrid extends GtStatefulWidget {
   /// Haptic feedback used for delete and biometric keys.
   final HapticFeedbackType actionHapticFeedbackType;
 
+  /// The name a screen reader announces for the delete key.
+  ///
+  /// Defaults to [MaterialLocalizations.deleteButtonTooltip], which the app
+  /// localises, as in "Delete".
+  final String? deleteSemanticsLabel;
+
+  /// The name a screen reader announces for the biometric key.
+  ///
+  /// Defaults to [GtA11yStrings.biometrics], "Use biometrics". Pass one that
+  /// names the sensor, such as "Use Face ID".
+  final String? bioSemanticsLabel;
+
   /// Creates a [GtKeyPadGrid].
   const GtKeyPadGrid({
     required this.controller,
@@ -61,18 +73,33 @@ class GtKeyPadGrid extends GtStatefulWidget {
     this.pressedScale = GtMotion.buttonPressScale,
     this.keyHapticFeedbackType = .light,
     this.actionHapticFeedbackType = .medium,
+    this.deleteSemanticsLabel,
+    this.bioSemanticsLabel,
   }) : assert(pressedScale > 0 && pressedScale <= 1);
 
   @override
   State<StatefulWidget> createState() => _GtKeyPadGridState();
 }
 
+/// The state for [GtKeyPadGrid], which writes key presses into the controller
+/// and reports the input as it changes.
 class _GtKeyPadGridState extends State<GtKeyPadGrid> {
+  /// Shorthand for [GtKeyPadGrid.controller].
   TextEditingController get controller => widget.controller;
+
+  /// Shorthand for [GtKeyPadGrid.onBioAuth].
   OnPressed? get onBioAuth => widget.onBioAuth;
+
+  /// Shorthand for [GtKeyPadGrid.limit].
   int get limit => widget.limit;
+
+  /// Shorthand for [GtKeyPadGrid.alignment].
   AlignmentGeometry get alignment => widget.alignment;
+
+  /// Shorthand for [GtKeyPadGrid.onChanged].
   OnChanged<String>? get onChanged => widget.onChanged;
+
+  /// Shorthand for [GtKeyPadGrid.onCompleted].
   OnChanged<String>? get onCompleted => widget.onCompleted;
 
   @override
@@ -81,10 +108,14 @@ class _GtKeyPadGridState extends State<GtKeyPadGrid> {
     controller.addListener(_listener);
   }
 
+  /// Applies the pressed key: the delete key removes the last character, any
+  /// other key appends [char] while the input is under [limit].
   void _updateValue(String char) {
     AppHelpers.updateValue(char, controller, limit: limit);
   }
 
+  /// Reports the text to [onChanged] on every edit, and to [onCompleted] once
+  /// it reaches [limit].
   void _listener() {
     onChanged?.call(controller.text);
     if (controller.text.length < limit) return;
@@ -103,33 +134,49 @@ class _GtKeyPadGridState extends State<GtKeyPadGrid> {
       child: Align(
         key: const PageStorageKey("app-key-pad"),
         alignment: alignment,
-        child: Table(
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: [
-            for (final (index, keyRow) in GtKeyCellData.values.indexed) ...[
-              TableRow(
-                children: List.generate(
-                  keyRow.length,
-                  (index) => GtKeyCell(
-                    data: keyRow[index],
-                    onSelected: _updateValue,
-                    onBioAuth: onBioAuth,
-                    bioIcon: widget.bioIcon,
-                    enableScaleEffect: widget.enableScaleEffect,
-                    pressedScale: widget.pressedScale,
-                    keyHapticFeedbackType: widget.keyHapticFeedbackType,
-                    actionHapticFeedbackType: widget.actionHapticFeedbackType,
-                  ),
-                ),
-              ),
-              if (index < GtKeyCellData.values.length - 1)
-                TableRow(children: GtGap.yLg() * 3),
-            ],
-          ],
+        // The table cannot shrink, so on a screen too short for it (an
+        // iPhone Duo's outer screen, or large text) it painted over whatever
+        // follows, such as a form's "Forgot passcode?" footer. It keeps its
+        // width and scales down to the height it is given, never up.
+        child: LayoutBuilder(
+          builder: (context, constraints) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
+              child: _table,
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget get _table => Table(
+    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+    children: [
+      for (final (index, keyRow) in GtKeyCellData.values.indexed) ...[
+        TableRow(
+          children: List.generate(
+            keyRow.length,
+            (index) => GtKeyCell(
+              data: keyRow[index],
+              onSelected: _updateValue,
+              onBioAuth: onBioAuth,
+              bioIcon: widget.bioIcon,
+              enableScaleEffect: widget.enableScaleEffect,
+              pressedScale: widget.pressedScale,
+              keyHapticFeedbackType: widget.keyHapticFeedbackType,
+              actionHapticFeedbackType: widget.actionHapticFeedbackType,
+              deleteSemanticsLabel: widget.deleteSemanticsLabel,
+              bioSemanticsLabel: widget.bioSemanticsLabel,
+            ),
+          ),
+        ),
+        if (index < GtKeyCellData.values.length - 1)
+          TableRow(children: GtGap.yLg() * 3),
+      ],
+    ],
+  );
 }
 
 /// A single key cell within the [GtKeyPadGrid].
@@ -162,6 +209,18 @@ class GtKeyCell extends GtStatelessWidget {
   /// Haptic feedback used for delete and biometric keys.
   final HapticFeedbackType actionHapticFeedbackType;
 
+  /// The name a screen reader announces for the delete key.
+  ///
+  /// Defaults to [MaterialLocalizations.deleteButtonTooltip], which the app
+  /// localises, as in "Delete".
+  final String? deleteSemanticsLabel;
+
+  /// The name a screen reader announces for the biometric key.
+  ///
+  /// Defaults to [GtA11yStrings.biometrics], "Use biometrics". Pass one that
+  /// names the sensor, such as "Use Face ID".
+  final String? bioSemanticsLabel;
+
   /// Creates a [GtKeyCell].
   const GtKeyCell({
     required this.data,
@@ -172,6 +231,8 @@ class GtKeyCell extends GtStatelessWidget {
     this.pressedScale = GtMotion.buttonPressScale,
     this.keyHapticFeedbackType = .light,
     this.actionHapticFeedbackType = .medium,
+    this.deleteSemanticsLabel,
+    this.bioSemanticsLabel,
     super.key,
   }) : assert(pressedScale > 0 && pressedScale <= 1);
 
@@ -194,14 +255,24 @@ class GtKeyCell extends GtStatelessWidget {
 
     if (data.value == "bio" && onBioAuth != null) {
       final icon = bioIcon ?? GtIcons.biometricFor(Theme.of(context).platform);
-      child = GtIcon(icon, size: 32, variant: .soft);
+      child = GtIcon(
+        icon,
+        size: 32,
+        variant: .soft,
+        semanticsLabel: bioSemanticsLabel ?? GtA11yStrings.biometrics,
+      );
     }
 
     if (data.value == 'x') {
-      child = GtIcon(data.icon ?? GtIcons.delete, size: 32, variant: .soft);
+      child = GtIcon(
+        data.icon ?? GtIcons.delete,
+        size: 32,
+        variant: .soft,
+        semanticsLabel: deleteSemanticsLabel ?? GtA11yStrings.delete(context),
+      );
     }
 
-    return TableRowInkWell(
+    final key = TableRowInkWell(
       overlayColor: WidgetStatePropertyAll(context.palette.primary.alpha10),
       onTap: () {
         final isAction = data.value == 'x' || data.value == 'bio';
@@ -218,5 +289,8 @@ class GtKeyCell extends GtStatelessWidget {
         child: Padding(padding: padding, child: child),
       ),
     );
+
+    // One stop per key, announced as a button with its digit or name.
+    return MergeSemantics(child: Semantics(button: true, child: key));
   }
 }

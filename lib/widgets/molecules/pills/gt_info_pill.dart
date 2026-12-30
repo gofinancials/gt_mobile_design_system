@@ -82,7 +82,7 @@ class GtInfoPill extends GtStatelessWidget {
       alignment: alignment,
       showShadow: showShadow,
       variant: variant ?? .strong,
-      semanticsLabel: semanticsLabel,
+      semanticsLabel: semanticsLabel ?? text,
     );
   }
 }
@@ -108,6 +108,9 @@ class GtToastPill extends GtStatelessWidget {
   final Alignment? alignment;
 
   /// An alternative accessibility label for the toast notification content.
+  ///
+  /// Defaults to [text] in its own case, as the pill shows it in capitals,
+  /// which a screen reader can spell out letter by letter.
   final String? semanticsLabel;
 
   /// Creates a [GtToastPill].
@@ -168,7 +171,7 @@ class GtToastPill extends GtStatelessWidget {
       alignment: alignment,
       showShadow: true,
       variant: variant ?? .strong,
-      semanticsLabel: semanticsLabel,
+      semanticsLabel: semanticsLabel ?? text,
     );
   }
 }

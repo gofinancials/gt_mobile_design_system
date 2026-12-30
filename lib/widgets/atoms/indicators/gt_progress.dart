@@ -181,9 +181,22 @@ class GtAnimatedProgress extends StatefulWidget {
   /// Optional [onCompleted] callback.
   final OnPressed? onDone;
 
+  /// What the bar measures, such as "Monthly limit used", already localised.
+  ///
+  /// A screen reader reads it with the bar's value.
+  final String? semanticsLabel;
+
+  /// How a screen reader reads [value], such as "₦60,000 of ₦100,000".
+  ///
+  /// Defaults to [value] as a whole percentage, such as "60%". Ignored while
+  /// [isBuffering] with no value to report.
+  final String? semanticsValue;
+
   /// Creates a new [GtAnimatedProgress].
   const GtAnimatedProgress({
     required this.value,
+    this.semanticsLabel,
+    this.semanticsValue,
     this.duration,
     this.valueColor,
     this.isBuffering = false,
@@ -225,6 +238,21 @@ class _GtAnimatedProgressState extends State<GtAnimatedProgress>
     );
     _progress = _tween(from: 0);
     _ctrl.addListener(_progressListener);
+  }
+
+  /// Whether the first sweep has started.
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Read here rather than in initState, which cannot read the MediaQuery,
+    // so the first sweep already honours reduced motion.
+    _ctrl.duration = context.motionDuration(
+      widget.duration ?? _defaultDuration,
+    );
+    if (_started) return;
+    _started = true;
     _ctrl.forward();
   }
 
@@ -233,7 +261,9 @@ class _GtAnimatedProgressState extends State<GtAnimatedProgress>
     super.didUpdateWidget(oldWidget);
 
     if (widget.duration != oldWidget.duration) {
-      _ctrl.duration = widget.duration ?? _defaultDuration;
+      _ctrl.duration = context.motionDuration(
+        widget.duration ?? _defaultDuration,
+      );
     }
 
     if (widget.value == oldWidget.value) return;
@@ -285,11 +315,14 @@ class _GtAnimatedProgressState extends State<GtAnimatedProgress>
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: GtProgress(
-                      value: widget.isBuffering ? null : 0,
-                      color: valueColor.setOpacity(.2),
-                      inactiveColor: trackColor,
-                      size: height,
+                    // The track's own value is a backdrop, not the bar's.
+                    child: ExcludeSemantics(
+                      child: GtProgress(
+                        value: widget.isBuffering ? null : 0,
+                        color: valueColor.setOpacity(.2),
+                        inactiveColor: trackColor,
+                        size: height,
+                      ),
                     ),
                   ),
                   Positioned.fill(
@@ -312,6 +345,17 @@ class _GtAnimatedProgressState extends State<GtAnimatedProgress>
     if (context.inSkeleton) {
       bar = GtBone(borderRadius: context.borderRadiusFull, child: bar);
     }
-    return bar;
+
+    // Reports the value the bar is heading to, not the painted frame, so a
+    // screen reader never hears a passing value mid-sweep.
+    final hasValue = !widget.isBuffering || widget.value > 0;
+    return Semantics(
+      container: true,
+      label: widget.semanticsLabel,
+      value: hasValue
+          ? widget.semanticsValue ?? '${(_target * 100).round()}%'
+          : null,
+      child: bar,
+    );
   }
 }

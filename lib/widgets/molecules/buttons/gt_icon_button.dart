@@ -251,16 +251,18 @@ class GtIconButton extends GtButton {
         };
 
     Widget child = IconButton(
-      icon: ExcludeSemantics(
-        child: GtAnimatedFade(
-          child1: GtIcon.withColor(
-            icon,
-            color: iconColor,
-            size: iconSize,
-            alignment: .center,
+      icon: semanticContent(
+        ExcludeSemantics(
+          child: GtAnimatedFade(
+            child1: GtIcon.withColor(
+              icon,
+              color: iconColor,
+              size: iconSize,
+              alignment: .center,
+            ),
+            child2: GtSpinner(color: iconColor),
+            showFirst: !isLoading,
           ),
-          child2: GtSpinner(color: iconColor),
-          showFirst: !isLoading,
         ),
       ),
       alignment: alignment,
@@ -332,15 +334,6 @@ class GtIconButton extends GtButton {
 
     if (alignment != null) {
       child = Align(alignment: alignment!, child: child);
-    }
-
-    if (computedSemanticLabel != null) {
-      child = Semantics(
-        label: computedSemanticLabel,
-        button: true,
-        excludeSemantics: true,
-        child: child,
-      );
     }
 
     child = GtPressable(

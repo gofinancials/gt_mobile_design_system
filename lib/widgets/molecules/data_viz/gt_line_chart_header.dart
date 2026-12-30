@@ -74,6 +74,7 @@ class GtLineChartHeader extends GtStatelessWidget {
             children: [
               GtText(
                 title.upper,
+                semanticsLabel: title,
                 style: styles.buttonXs(color: palette.text.sub),
               ),
               const GtGap.ySm(),

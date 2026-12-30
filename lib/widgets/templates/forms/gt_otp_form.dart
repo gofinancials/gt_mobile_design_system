@@ -63,6 +63,8 @@ class GtOtpForm extends GtStatefulWidget {
   State<GtOtpForm> createState() => _GtOtpFormState();
 }
 
+/// The state for [GtOtpForm], which lays out the code field and the resend
+/// countdown.
 class _GtOtpFormState extends State<GtOtpForm> with GtOtpFormMixin {
   @override
   Widget build(BuildContext context) {
@@ -94,24 +96,33 @@ class _GtOtpFormState extends State<GtOtpForm> with GtOtpFormMixin {
               valueListenable: countDown,
               builder: (count) {
                 if ((count ?? 0) <= 0) {
-                  return GtInkWell(
-                    role: .button,
-                    key: const Key("gt-otp-code-resend-button"),
-                    onTap: () {
-                      widget.onResendCode();
-                      if (widget.countdownController == null) startCountDown();
-                    },
-                    child: Row(
-                      spacing: context.spacingBase,
-                      mainAxisAlignment: .center,
-                      children: [
-                        GtIcon(
-                          GtIcons.refresh,
-                          size: context.dp(22.px),
-                          variant: .soft,
-                        ),
-                        GtText("otpCodeNotReceived".tr(), textAlign: .center),
-                      ],
+                  final resendText = "otpCodeNotReceived".tr();
+                  // Focus is usually still in the code field when the
+                  // countdown ends, so the resend link is spoken as it
+                  // appears.
+                  return GtAnnouncement(
+                    message: resendText,
+                    child: GtInkWell(
+                      role: .button,
+                      key: const Key("gt-otp-code-resend-button"),
+                      onTap: () {
+                        widget.onResendCode();
+                        if (widget.countdownController == null) {
+                          startCountDown();
+                        }
+                      },
+                      child: Row(
+                        spacing: context.spacingBase,
+                        mainAxisAlignment: .center,
+                        children: [
+                          GtIcon(
+                            GtIcons.refresh,
+                            size: context.dp(22.px),
+                            variant: .soft,
+                          ),
+                          GtText(resendText, textAlign: .center),
+                        ],
+                      ),
                     ),
                   );
                 }
@@ -179,6 +190,7 @@ class GtCountdownController {
   /// A [ValueNotifier] that holds the current remaining seconds of the countdown.
   late final ValueNotifier<int> countDown;
 
+  /// The subscription feeding [countDown]. Null while no countdown is running.
   StreamSubscription<int>? _subscription;
 
   /// Creates a [GtCountdownController] with the specified [seconds] duration.
@@ -195,10 +207,25 @@ class GtCountdownController {
     _subscription = _startCountDownSubscription();
   }
 
+  /// Ends the countdown early and sets [countDown] to 0.
+  ///
+  /// A [GtOtpForm] holding this controller shows its resend button at once,
+  /// such as after a verification error makes the current code useless.
+  /// [startCountDown] starts the countdown again.
+  void stop() {
+    _subscription?.cancel();
+    _subscription = null;
+    countDown.value = 0;
+  }
+
+  /// Subscribes to a one-second countdown that writes each remaining count into
+  /// [countDown].
+  ///
+  /// [startCountDown] has already set [countDown] to [seconds], so the stream
+  /// starts one below it and ends at 0.
   StreamSubscription<int> _startCountDownSubscription() {
-    return AppHelpers.countDown(
-      seconds > 0 ? seconds - 1 : 0,
-    ).asBroadcastStream().listen((count) {
+    // A single-subscription stream, so cancelling also ends the generator.
+    return AppHelpers.countDown(seconds > 0 ? seconds - 1 : 0).listen((count) {
       countDown.value = count;
     });
   }

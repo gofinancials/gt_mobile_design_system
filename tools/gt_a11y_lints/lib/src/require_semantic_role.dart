@@ -10,7 +10,8 @@ import 'package:custom_lint_builder/custom_lint_builder.dart';
 /// a button loses its position in the set.
 ///
 /// Only surfaces that actually respond to activation are flagged. A
-/// `GtInkWell` used purely for its ink splash has nothing to declare.
+/// `GtInkWell` used purely for its ink splash, or one passed
+/// `excludeFromSemantics: true`, has nothing to declare.
 class RequireSemanticRole extends DartLintRule {
   const RequireSemanticRole() : super(code: _code);
 
@@ -58,6 +59,16 @@ class RequireSemanticRole extends DartLintRule {
 
       final isActivating = declared.any(_activatingCallbacks.contains);
       if (!isActivating) return;
+
+      // A surface kept out of the semantics tree announces nothing, so it has
+      // no role to declare; something else gives screen readers the action.
+      final optsOut = named.any(
+        (argument) =>
+            argument.name.label.name == 'excludeFromSemantics' &&
+            argument.expression is BooleanLiteral &&
+            (argument.expression as BooleanLiteral).value,
+      );
+      if (optsOut) return;
 
       reporter.atNode(node.constructorName, code);
     });

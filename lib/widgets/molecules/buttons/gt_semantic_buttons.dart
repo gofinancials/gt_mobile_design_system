@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:gt_mobile_foundation/foundation.dart';
 import 'package:gt_mobile_ui/gt_mobile_ui.dart';
@@ -117,6 +116,7 @@ class GtActionButton extends GtStatelessWidget {
     this.padding,
     this.iconColor,
     this.labelStyle,
+    this.semanticsLabel,
   }) : assert(
          size == null || size >= minTapTargetSize,
          'GtActionButton.size must be at least $minTapTargetSize logical '
@@ -151,6 +151,7 @@ class GtActionButton extends GtStatelessWidget {
     this.padding,
     this.iconColor,
     this.labelStyle,
+    this.semanticsLabel,
   }) : assert(
          size == null || size >= minTapTargetSize,
          'GtActionButton.size must be at least $minTapTargetSize logical '
@@ -219,8 +220,15 @@ class GtActionButton extends GtStatelessWidget {
 
   /// An optional text style to override the default [label] style.
   ///
-  /// Defaults to [GtTextStyles.subHeadXs].
+  /// Defaults to [GtTextStyles.bodyXs] at weight 500, Figma Body/S.
   final TextStyle? labelStyle;
+
+  /// The name a screen reader announces for the button, replacing [label].
+  ///
+  /// Supply it whenever [label] is null, since the tile alone draws only an
+  /// icon or image. Also useful when the caption is shorter than the action,
+  /// such as "Send" for "Send money".
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -260,6 +268,8 @@ class GtActionButton extends GtStatelessWidget {
     return GtTapTarget(
       child: GtInkWell(
         role: .button,
+        semanticsLabel: semanticsLabel,
+        excludeDescendantSemantics: semanticsLabel != null,
         onTap: onPressed,
         child: Column(
           crossAxisAlignment: .center,
@@ -270,7 +280,7 @@ class GtActionButton extends GtStatelessWidget {
             if (label case String label)
               GtText(
                 label,
-                style: labelStyle ?? context.textStyles.subHeadXs(),
+                style: labelStyle ?? context.textStyles.bodyXs(weight: .w500),
                 textAlign: .center,
                 maxLines: 2,
                 overflow: .ellipsis,
@@ -331,6 +341,7 @@ class GtAccountSwitchButton extends GtStatelessWidget {
         children: [
           GtText(
             text.upper,
+            semanticsLabel: text,
             style: context.textStyles.button2s(color: textColor ?? txtColor),
             textAlign: .center,
           ),
@@ -347,10 +358,10 @@ class GtAccountSwitchButton extends GtStatelessWidget {
       pill = GtBone(borderRadius: context.borderRadiusSm, child: pill);
     }
 
-    Widget child = GtInkWell(
-      role: .button,
-      onTap: onPressed,
-      child: GtTapTarget(child: pill),
+    // The tap target sits outside the ink well, so its extra area reaches
+    // the well's tap handler.
+    Widget child = GtTapTarget(
+      child: GtInkWell(role: .button, onTap: onPressed, child: pill),
     );
 
     if (alignment case AlignmentGeometry alignment) {
@@ -398,7 +409,7 @@ class GtQuestionTextButton extends GtStatelessWidget {
   @override
   Widget build(BuildContext context) {
     final questionColor = context.palette.text.darkerSub;
-    final defaultStyle = context.textStyles.subHeadS();
+    final defaultStyle = context.textStyles.labelS(weight: .w500);
     final defaultQuesStyle = defaultStyle.copyWith(color: questionColor);
 
     Widget text = Text.rich(
@@ -407,7 +418,6 @@ class GtQuestionTextButton extends GtStatelessWidget {
         children: [
           TextSpan(text: " $action", style: actionStyle ?? defaultStyle),
         ],
-        recognizer: TapGestureRecognizer()..onTap = onPressed,
         style: questionStyle ?? defaultQuesStyle,
       ),
       textAlign: textAlign ?? .center,
@@ -417,10 +427,10 @@ class GtQuestionTextButton extends GtStatelessWidget {
       text = GtBone(child: text);
     }
 
-    return GtInkWell(
-      role: .button,
-      onTap: onPressed,
-      child: GtTapTarget(child: text),
+    // The whole line is one button. A span recognizer as well would add a
+    // second, link-shaped stop for the same action.
+    return GtTapTarget(
+      child: GtInkWell(role: .button, onTap: onPressed, child: text),
     );
   }
 }
